@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import type { OrbitControls } from 'three-stdlib'
-import type { CamName, Spots } from './Desk'
+import type { CamName, Spots } from '../scene/Desk'
 
 //pindah kamera pelan-pelan ke posisi yang dipilih (sementara, buat uji checkpoint 1)
 export default function CameraRig({ spots, active }: { spots: Spots | null; active: CamName }) {

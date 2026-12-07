@@ -1,9 +1,9 @@
 import { Suspense, useCallback, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, useProgress } from '@react-three/drei'
-import Desk, { CAMS, type CamName, type Spots } from './components/Desk'
-import CameraRig from './components/CameraRig'
-import Lights from './components/Lights'
+import Desk, { CAMS, type CamName, type Spots } from './scene/Desk'
+import CameraRig from './camera/CameraRig'
+import Lights from './vfx/Lights'
 
 const LABEL: Record<CamName, string> = {
     Hero: 'Hero',

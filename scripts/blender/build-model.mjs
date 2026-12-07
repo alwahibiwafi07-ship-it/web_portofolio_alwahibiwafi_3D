@@ -22,7 +22,7 @@ mkdirSync('scripts/.out', { recursive: true })
 mkdirSync('public/models', { recursive: true })
 
 console.log('1) bikin model di Blender...')
-run(blender, ['-b', '--factory-startup', '--python', 'scripts/build_desk.py', '--', raw, ...(preview ? [preview] : [])])
+run(blender, ['-b', '--factory-startup', '--python', 'scripts/blender/build_desk.py', '--', raw, ...(preview ? [preview] : [])])
 
 console.log('2) kompres pakai meshopt...')
 run(process.execPath, ['node_modules/@gltf-transform/cli/bin/cli.js', 'meshopt', raw, out])

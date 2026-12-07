@@ -10,3 +10,7 @@ scripts/.out
 #catatan pribadi (ada catatan CV & daftar file komputer), jangan ikut ke github
 profil.md
 PROGRESS.md
+BRIEF-UPGRADE.md
+
+#file agent & setelan lokal claude code
+.claude/

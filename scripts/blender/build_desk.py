@@ -1,5 +1,5 @@
 # bikin scene meja kerja programmer, lalu ekspor ke glb
-# jalankan: D:\blender.exe -b --factory-startup --python scripts/build_desk.py -- <file.glb> [preview.png]
+# jalankan: D:\blender.exe -b --factory-startup --python scripts/blender/build_desk.py -- <file.glb> [preview.png]
 # satuan meter, sumbu Z ke atas (pas ekspor otomatis jadi Y ke atas)
 import bpy, bmesh, math, os, random, sys
 from mathutils import Vector, Matrix
