@@ -1,0 +1,12 @@
+node_modules
+dist
+scripts/.out
+*.blend1
+.env
+.env.*
+*.log
+.playwright-mcp
+
+#catatan pribadi (ada catatan CV & daftar file komputer), jangan ikut ke github
+profil.md
+PROGRESS.md
