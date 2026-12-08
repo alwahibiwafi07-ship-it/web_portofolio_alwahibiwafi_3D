@@ -1,6 +1,10 @@
-import PlaceholderWorld from './PlaceholderWorld'
+import profile from '../../data/profile.json'
+import TowerWorld from './TowerWorld'
 
-//dunia Post Now (malam ungu, blok kota), placeholder CP2 (diganti model asli di CP4), dimuat lazy sebagai chunk sendiri
+const facade = profile.worlds.worldPostNow.facade.map((f) => f.src)
+
+//dunia Post Now (malam ungu, kota): Menara Stack dari world-postnow.glb, atau dunia sintetis kalau model belum ada
 export default function WorldPostNow() {
-    return <PlaceholderWorld id="worldPostNow" terrain="city" />
+    return <TowerWorld id="worldPostNow" url={`${import.meta.env.BASE_URL}models/world-postnow.glb`} terrain="city" facade={facade} />
 }
+

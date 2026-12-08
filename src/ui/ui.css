@@ -438,6 +438,103 @@
     margin-top: 0;
 }
 
+/* ---------- label teknologi di menara (LayerLabels) ---------- */
+
+.ui-ll {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    font-family: var(--ui-font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+}
+
+.ui-ll-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 232px;
+    padding: 8px 11px 9px;
+    background: rgba(8, 13, 26, 0.88);
+    border: 1px solid var(--ui-line);
+    border-left: 2px solid var(--accent);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(2, 5, 12, 0.4);
+    color: var(--text);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.ui-ll-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), rgba(232, 228, 218, 0.55));
+    transform-origin: 0 50%;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.ui-ll-cmd {
+    margin: 0;
+    font: 500 11.5px/1.4 var(--ui-font-mono);
+    color: var(--ui-code);
+}
+
+.ui-ll-cmd .ui-tok {
+    color: var(--accent);
+}
+
+.ui-ll-text,
+.ui-ll-detail {
+    margin: 2px 0 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.ui-ll-text {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.ui-ll-detail {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ui-muted);
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+}
+
+/* layar >= 700px: label 3d menggantikan daftar lapisan di kolom kiri.
+   daftar tetap di DOM (seo + pembaca layar), hanya disembunyikan secara visual */
+@media (min-width: 700px) {
+    .ui-world .ui-layers {
+        position: absolute !important;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+}
+
+/* layar sempit: label 3d disembunyikan, daftar log kiri dipakai */
+@media (max-width: 699.98px) {
+    .ui-ll {
+        display: none;
+    }
+}
+
 /* ---------- status + tombol ---------- */
 
 .ui-actions {

@@ -171,7 +171,7 @@ function buildTower() {
 }
 
 //siluet jauh (bukit / blok kota), dijauhkan dari jalur kamera
-function buildSilhouettes(id: WorldId, center: Vector3, terrain: Terrain, color: string) {
+export function buildSilhouettes(id: WorldId, center: Vector3, terrain: Terrain, color: string) {
     const r = rng(seedOf(id))
     const geo: BufferGeometry = terrain === 'city' ? new BoxGeometry(1, 1, 1).translate(0, 0.5, 0) : terrain === 'hills' ? new ConeGeometry(1, 1, 6).translate(0, 0.5, 0) : new SphereGeometry(1, 12, 8)
     const list: Matrix4[] = []

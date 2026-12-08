@@ -41,7 +41,8 @@ const SPECS: readonly { id: WorldId; dir: 1 | -1; sweep: number }[] = [
     { id: 'worldRoutinely', dir: 1, sweep: 60 },
 ]
 
-export type WorldLayout = { id: WorldId; center: Vector3; dir: 1 | -1; infoPos: Vector3; infoLook: Vector3 }
+//facing = arah sisi depan (+z lokal) dunia dalam derajat, diukur dari +z ke +x; dipakai sebagai rotation.y grup dunia
+export type WorldLayout = { id: WorldId; center: Vector3; dir: 1 | -1; infoPos: Vector3; infoLook: Vector3; facing: number }
 
 const polar = (c: Vector3, thetaDeg: number, r: number, h: number) =>
     new Vector3(c.x + r * Math.sin(thetaDeg * DEG), c.y + h, c.z + r * Math.cos(thetaDeg * DEG))
@@ -113,7 +114,7 @@ function build() {
         keys.push({ seg: s.id, t: 0.965, pos: k2, look: aim(k2, 4.5) })
         keys.push({ seg: s.id, t: 1, pos: dep, look: aim(dep, 8) })
 
-        worlds.push({ id: s.id, center: c.clone(), dir: s.dir, infoPos: info0, infoLook })
+        worlds.push({ id: s.id, center: c.clone(), dir: s.dir, infoPos: info0, infoLook, facing: theta0 - START_THETA * s.dir })
         psi = heading(dir)
         prevEnd = dep
         prevInfo = info1

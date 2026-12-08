@@ -1,6 +1,10 @@
-import PlaceholderWorld from './PlaceholderWorld'
+import profile from '../../data/profile.json'
+import TowerWorld from './TowerWorld'
 
-//dunia Routinely (pagi pastel, padang), placeholder CP2 (diganti model asli di CP4), dimuat lazy sebagai chunk sendiri
+const facade = profile.worlds.worldRoutinely.facade.map((f) => f.src)
+
+//dunia Routinely (padang): Menara Stack dari world-routinely.glb, atau dunia sintetis kalau model belum ada
 export default function WorldRoutinely() {
-    return <PlaceholderWorld id="worldRoutinely" terrain="meadow" />
+    return <TowerWorld id="worldRoutinely" url={`${import.meta.env.BASE_URL}models/world-routinely.glb`} terrain="meadow" facade={facade} />
 }
+

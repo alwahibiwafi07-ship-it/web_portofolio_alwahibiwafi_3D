@@ -5,7 +5,7 @@ import CanvasBoundary from './scene/CanvasBoundary'
 import Lights from './vfx/Lights'
 import PostFX from './vfx/PostFX'
 import { quality } from './vfx/quality'
-import { Captions, Loader } from './ui'
+import { Captions, LayerLabels, Loader } from './ui'
 
 export default function App() {
     return (
@@ -27,6 +27,7 @@ export default function App() {
                 </Canvas>
             </CanvasBoundary>
             <Captions />
+            <LayerLabels />
             <Loader />
         </>
     )

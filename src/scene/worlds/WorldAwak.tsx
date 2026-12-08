@@ -1,6 +1,10 @@
-import PlaceholderWorld from './PlaceholderWorld'
+import profile from '../../data/profile.json'
+import TowerWorld from './TowerWorld'
 
-//dunia Awak Punyo (senja hangat, bukit), placeholder CP2 (diganti model asli di CP4), dimuat lazy sebagai chunk sendiri
+const facade = profile.worlds.worldAwak.facade.map((f) => f.src)
+
+//dunia Awak Punyo (senja hangat, bukit): Menara Stack dari world-awak.glb, atau dunia sintetis kalau model belum ada
 export default function WorldAwak() {
-    return <PlaceholderWorld id="worldAwak" terrain="hills" />
+    return <TowerWorld id="worldAwak" url={`${import.meta.env.BASE_URL}models/world-awak.glb`} terrain="hills" facade={facade} />
 }
+
