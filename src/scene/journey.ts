@@ -71,6 +71,54 @@ export function segmentAt(progress: number): { segment: SegmentId; local: number
     return { segment: last.id, local: 1 }
 }
 
+//3 dunia proyek, urut sesuai perjalanan
+export const WORLDS = ['worldAwak', 'worldPostNow', 'worldRoutinely'] as const
+export type WorldId = (typeof WORLDS)[number]
+
+export function isWorld(id: SegmentId): id is WorldId {
+    return (WORLDS as readonly SegmentId[]).includes(id)
+}
+
+//pembagian waktu di dalam satu segmen dunia (progres lokal 0..1)
+//arrive = kamera tiba, build = 5 lapisan dibangun, info = jeda baca panel info, depart = pindah ke dunia berikutnya
+export const WORLD_PHASES = {
+    arrive: { start: 0, end: 0.12 },
+    build: { start: 0.12, end: 0.7 },
+    info: { start: 0.7, end: 0.9 },
+    depart: { start: 0.9, end: 1 },
+} as const satisfies Record<string, Range>
+
+export type WorldPhase = keyof typeof WORLD_PHASES
+
+export function phaseAt(local: number): WorldPhase {
+    if (local < WORLD_PHASES.arrive.end) return 'arrive'
+    if (local < WORLD_PHASES.build.end) return 'build'
+    if (local < WORLD_PHASES.info.end) return 'info'
+    return 'depart'
+}
+
+//5 lapisan menara stack, urut dari bawah ke atas (urutan pembangunan)
+export const LAYERS = ['ui', 'database', 'backend', 'frontend', 'deploy'] as const
+export type LayerId = (typeof LAYERS)[number]
+
+//progres lokal saat lapisan ke-i mulai & selesai dibangun (fase build dibagi rata)
+export function layerRange(i: number): Range {
+    const { start, end } = WORLD_PHASES.build
+    const step = (end - start) / LAYERS.length
+    return { start: start + step * i, end: start + step * (i + 1) }
+}
+
+//urutan segmen (0 = hero), dipakai untuk aturan "aktif ±1"
+export function segmentIndex(id: SegmentId): number {
+    return SEGMENTS.findIndex((s) => s.id === id)
+}
+
+//progres lokal (0..1, dibatasi) segmen tertentu untuk progres global p
+export function localProgress(id: SegmentId, progress: number): number {
+    const r = RANGES[id]
+    return clamp01((progress - r.start) / (r.end - r.start))
+}
+
 export type JourneyState = {
     progress: number //0..1 seluruh halaman
     segment: SegmentId //segmen yang sedang aktif

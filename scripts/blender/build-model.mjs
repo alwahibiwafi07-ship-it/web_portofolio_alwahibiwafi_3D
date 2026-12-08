@@ -38,13 +38,24 @@ const wajib = [
     'Desk', 'Monitor', 'Monitor_Screen', 'Keyboard', 'Mug', 'Lamp', 'Plant', 'CorkBoard', 'Phone', 'Phone_Screen',
     'SumatraMap', 'Certificate_Surface', 'Lamp_LightPos', 'Lamp_LightTarget', 'Mug_SteamPos',
     ...['Hero', 'About', 'Origin', 'Skills', 'Projects', 'Contact'].flatMap((c) => [`Cam_${c}`, `Cam_${c}_Target`]),
+    //sosok programmer (dipakai jalur kamera & animasi nanti) + kursinya
+    'Programmer', 'Programmer_Torso', 'Programmer_Head', 'Programmer_HeadTarget', 'Programmer_Legs',
+    ...['L', 'R'].flatMap((s) => [`Programmer_Arm${s}_Upper`, `Programmer_Arm${s}_Lower`, `Programmer_Hand${s}`]),
+    'Chair',
 ]
 const hilang = wajib.filter((n) => !names.has(n))
 const keys = [...names].filter((n) => n.startsWith('Key_'))
 
+//hitung segitiga: seluruh scene dan sosok programmer
+const nodes = doc.getRoot().listNodes()
+const tri = (n) => (n.getMesh()?.listPrimitives() ?? []).reduce((s, p) => s + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0)
+const subtree = (n) => [n, ...n.listChildren().flatMap(subtree)]
+const prog = nodes.find((n) => n.getName() === 'Programmer')
+
 const kb = (f) => (statSync(f).size / 1024).toFixed(0) + ' KB'
 console.log(`\nmentah: ${kb(raw)}  ->  kompres: ${kb(out)}`)
 console.log(`objek: ${names.size}, tombol skill: ${keys.length} (${keys.map((k) => k.slice(4)).join(', ')})`)
+console.log(`segitiga: ${nodes.reduce((s, n) => s + tri(n), 0)} total, sosok programmer: ${prog ? subtree(prog).reduce((s, n) => s + tri(n), 0) : 0}`)
 if (hilang.length) {
     console.error('NAMA HILANG:', hilang.join(', '))
     process.exit(1)

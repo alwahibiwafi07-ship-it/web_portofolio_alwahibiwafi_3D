@@ -1,28 +1,30 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { Mesh, Object3D, Vector3 } from 'three'
-
-export const CAMS = ['Hero', 'About', 'Origin', 'Skills', 'Projects', 'Contact'] as const
-export type CamName = (typeof CAMS)[number]
-export type Spot = { pos: Vector3; target: Vector3 }
-export type Spots = Record<CamName, Spot>
+import { readRoomAnchors, type RoomAnchors } from './roomAnchors'
+import { markMounted } from '../camera/rig'
 
 const MODEL = '/models/desk.glb'
 
 //benda yang tidak perlu ikut bayangan
 const noShadow = (name: string) => name.startsWith('City') || name === 'Sky' || name === 'Moon'
 
-export default function Desk({ onReady }: { onReady: (spots: Spots) => void }) {
-    const { scene, nodes } = useGLTF(MODEL)
+export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => void }) {
+    const { scene } = useGLTF(MODEL)
 
+    //posisi lampu dicari berdasarkan nama, dengan cadangan kalau node belum ada
     const lamp = useMemo(() => {
         scene.updateMatrixWorld(true)
-        const pos = nodes.Lamp_LightPos.getWorldPosition(new Vector3())
+        const at = (name: string, x: number, y: number, z: number) => {
+            const o = scene.getObjectByName(name)
+            return o ? o.getWorldPosition(new Vector3()) : new Vector3(x, y, z)
+        }
+        const pos = at('Lamp_LightPos', 0.438, 1.091, -0.09)
         const target = new Object3D()
-        nodes.Lamp_LightTarget.getWorldPosition(target.position)
-        const screen = nodes.Monitor_Screen.getWorldPosition(new Vector3())
+        target.position.copy(at('Lamp_LightTarget', 0.3, 0.75, 0.04))
+        const screen = at('Monitor_Screen', 0, 1.114, -0.287)
         return { pos, target, screen }
-    }, [scene, nodes])
+    }, [scene])
 
     useLayoutEffect(() => {
         if (import.meta.env.DEV) Object.assign(window, { __scene: scene })
@@ -31,15 +33,10 @@ export default function Desk({ onReady }: { onReady: (spots: Spots) => void }) {
             o.castShadow = !noShadow(o.name) && !o.name.startsWith('Wall') && o.name !== 'Floor'
             o.receiveShadow = !noShadow(o.name)
         })
-        const spots = {} as Spots
-        for (const c of CAMS) {
-            spots[c] = {
-                pos: nodes[`Cam_${c}`].getWorldPosition(new Vector3()),
-                target: nodes[`Cam_${c}_Target`].getWorldPosition(new Vector3()),
-            }
-        }
-        onReady(spots)
-    }, [scene, nodes, onReady])
+        onAnchors(readRoomAnchors(scene))
+        markMounted('desk', true)
+        return () => markMounted('desk', false)
+    }, [scene, onAnchors])
 
     return (
         <>

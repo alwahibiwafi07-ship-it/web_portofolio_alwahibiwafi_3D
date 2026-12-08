@@ -1,0 +1,825 @@
+/* overlay teks (Captions) + layar pembuka (Loader).
+   warna dasar dari index.css: --bg, --text, --muted, --lamp, --accent.
+   semua kelas berawalan ui- supaya tidak bentrok dengan index.css */
+
+:root {
+    --ui-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --ui-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* panel gelap 82%: teks tetap lolos wcag aa walau di belakangnya putih (dunia routinely pagi) */
+    --ui-panel: rgba(10, 17, 32, 0.82);
+    --ui-line: rgba(232, 228, 218, 0.12);
+    /* lebih terang dari --muted: 5,3:1 di atas panel terburuk (--muted hanya 4,2:1) */
+    --ui-muted: #aab5c9;
+    --ui-code: #c9f7d9;
+    --ui-col: min(440px, calc(100vw - 32px));
+    --ui-gutter: clamp(16px, 4vw, 56px);
+    --ui-top: clamp(16px, 11vh, 112px);
+    --ui-hero-top: max(var(--ui-top), calc(50vh - 150px));
+    --ui-pad: 18px 20px 20px;
+    --ui-gap: 10px;
+    --ui-radius: 12px;
+    --ui-blur: 10px;
+    --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui-dur: 0.45s;
+}
+
+/* ---------- dasar ---------- */
+
+.ui-captions,
+.ui-loader {
+    font-family: var(--ui-font-sans);
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+:where(.ui-captions, .ui-loader) :where(h1, h2, h3, h4, p, ul, ol, dl, dd) {
+    margin: 0;
+}
+
+:where(.ui-captions, .ui-loader) :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+}
+
+.ui-captions {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.ui-sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.ui-muted {
+    color: var(--ui-muted);
+}
+
+/* ---------- tata letak: kolom kiri ---------- */
+
+.ui-sec {
+    position: absolute;
+    top: var(--ui-top);
+    left: var(--ui-gutter);
+    width: var(--ui-col);
+}
+
+.ui-hero {
+    top: var(--ui-hero-top);
+}
+
+/* panel bergantian (log ↔ info, skill ↔ bot wa) ditumpuk di posisi yang sama */
+.ui-stage {
+    position: relative;
+    margin-top: var(--ui-gap);
+}
+
+.ui-sec > .ui-stage:first-child {
+    margin-top: 0;
+}
+
+.ui-part {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+}
+
+/* ---------- panel ---------- */
+
+/* opacity diatur di panel itu sendiri (bukan induknya) supaya blur latar tidak hilang saat transisi */
+.ui-card {
+    position: relative;
+    padding: var(--ui-pad);
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    box-shadow: 0 14px 40px rgba(2, 5, 12, 0.35);
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity var(--ui-dur) var(--ui-ease),
+        transform var(--ui-dur) var(--ui-ease);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .ui-card {
+        -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(1.15);
+        backdrop-filter: blur(var(--ui-blur)) saturate(1.15);
+    }
+}
+
+.ui-card.is-on {
+    opacity: 1;
+    transform: none;
+}
+
+/* hanya tautan di panel yang terlihat yang bisa diklik */
+.ui-card.is-on :is(a, button) {
+    pointer-events: auto;
+}
+
+/* ---------- tipografi ---------- */
+
+.ui-label {
+    margin-bottom: 8px;
+    font: 500 12px/1.4 var(--ui-font-mono);
+    letter-spacing: 0.02em;
+    color: var(--accent);
+}
+
+.ui-label .ui-tok {
+    opacity: 0.7;
+}
+
+.ui-name {
+    font: 650 clamp(34px, 4.2vw, 54px) / 1.04 var(--ui-font-sans);
+    letter-spacing: -0.025em;
+    color: var(--text);
+}
+
+.ui-role {
+    margin-top: 8px;
+    font: 500 clamp(16px, 1.4vw, 19px) / 1.3 var(--ui-font-sans);
+    color: var(--lamp);
+}
+
+.ui-title {
+    font: 650 clamp(24px, 2.1vw, 30px) / 1.15 var(--ui-font-sans);
+    letter-spacing: -0.015em;
+    color: var(--text);
+}
+
+.ui-title.is-sm {
+    font-size: 20px;
+    line-height: 1.25;
+}
+
+.ui-desc {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.ui-meta {
+    margin-top: 8px;
+    font: 400 12px/1.5 var(--ui-font-mono);
+    color: var(--ui-muted);
+}
+
+.ui-lead {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.ui-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font: 500 12px/1.4 var(--ui-font-mono);
+    color: var(--ui-muted);
+}
+
+.ui-hint-arrow::after {
+    content: '↓';
+    display: inline-block;
+    color: var(--accent);
+    animation: ui-nudge 1.8s ease-in-out infinite;
+}
+
+.ui-kicker {
+    margin-bottom: 4px;
+    font: 600 11px/1.45 var(--ui-font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+}
+
+.ui-block,
+.ui-blocks {
+    margin-top: 14px;
+}
+
+.ui-block:first-child {
+    margin-top: 0;
+}
+
+.ui-captions code {
+    padding: 1px 5px;
+    font: 500 0.88em/1 var(--ui-font-mono);
+    color: var(--ui-code);
+    background: rgba(74, 222, 128, 0.1);
+    border-radius: 4px;
+}
+
+.ui-points {
+    margin-top: 6px;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.ui-points li {
+    position: relative;
+    padding-left: 16px;
+}
+
+.ui-points li + li {
+    margin-top: 4px;
+}
+
+.ui-points li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.72em;
+    width: 7px;
+    height: 1.5px;
+    background: var(--accent);
+}
+
+.ui-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.ui-chips li {
+    padding: 4px 8px;
+    font: 500 11.5px/1.3 var(--ui-font-mono);
+    color: var(--text);
+    background: rgba(232, 228, 218, 0.05);
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+}
+
+.ui-chips.is-lg li {
+    padding: 5px 10px;
+    font-size: 12.5px;
+    color: var(--lamp);
+    border-color: rgba(255, 196, 122, 0.32);
+}
+
+/* daftar sebaris dengan pemisah titik (pemisah tidak dibacakan) */
+.ui-inline,
+.ui-inline li {
+    display: inline;
+}
+
+.ui-inline li + li::before {
+    content: '·';
+    content: '·' / '';
+    margin: 0 0.45em;
+    color: var(--ui-muted);
+}
+
+/* ---------- log pembangunan 5 lapisan ---------- */
+
+.ui-log-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.ui-log-head .ui-kicker {
+    margin-bottom: 0;
+}
+
+.ui-count {
+    font: 500 12px/1 var(--ui-font-mono);
+    color: var(--accent);
+}
+
+.ui-layers {
+    display: grid;
+    gap: 10px;
+}
+
+.ui-layer {
+    padding-left: 12px;
+    border-left: 2px solid var(--ui-line);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+        opacity 0.35s var(--ui-ease),
+        transform 0.35s var(--ui-ease),
+        border-color 0.35s;
+}
+
+.ui-layer.is-building,
+.ui-layer.is-done {
+    opacity: 1;
+    transform: none;
+}
+
+.ui-layer.is-building {
+    border-left-color: var(--lamp);
+}
+
+.ui-layer.is-done {
+    border-left-color: var(--accent);
+}
+
+.ui-layer-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 500 12.5px/1.45 var(--ui-font-mono);
+}
+
+.ui-layer-cmd .ui-tok {
+    color: var(--accent);
+}
+
+.ui-layer-stage {
+    font-size: 11.5px;
+    color: var(--ui-muted);
+}
+
+.ui-layer-mark {
+    margin-left: auto;
+    color: var(--accent);
+}
+
+.ui-layer.is-done .ui-layer-mark::after {
+    content: '✓';
+}
+
+.ui-layer.is-building .ui-layer-mark::after {
+    content: '▍';
+    color: var(--lamp);
+    animation: ui-blink 1.1s steps(1, end) infinite;
+}
+
+.ui-layer-text {
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+.ui-layer-detail {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ui-muted);
+}
+
+/* versi diam (kartu bot wa): semua lapisan tampil, dua kolom ringkas */
+.ui-layers.is-still {
+    gap: 6px;
+}
+
+.ui-layers.is-still .ui-layer {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    column-gap: 10px;
+    padding-left: 0;
+    border-left: 0;
+}
+
+.ui-layers.is-still .ui-layer-head {
+    grid-row: span 2;
+    align-self: start;
+}
+
+.ui-layers.is-still .ui-layer-stage {
+    display: none;
+}
+
+.ui-layers.is-still :is(.ui-layer-text, .ui-layer-detail) {
+    grid-column: 2;
+    margin-top: 0;
+}
+
+/* ---------- status + tombol ---------- */
+
+.ui-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ui-line);
+}
+
+.ui-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-right: 6px;
+    font: 500 12px/1 var(--ui-font-mono);
+    color: var(--lamp);
+}
+
+.ui-status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.ui-status.is-live {
+    color: var(--accent);
+}
+
+.ui-status.is-live::before {
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    font: 600 12.5px/1 var(--ui-font-mono);
+    color: var(--text);
+    text-decoration: none;
+    background: rgba(255, 196, 122, 0.06);
+    border: 1px solid rgba(255, 196, 122, 0.45);
+    border-radius: 8px;
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+.ui-btn:hover {
+    background: rgba(255, 196, 122, 0.16);
+    border-color: var(--lamp);
+}
+
+.ui-btn.is-primary {
+    color: var(--bg);
+    background: var(--lamp);
+    border-color: var(--lamp);
+}
+
+.ui-btn.is-primary:hover {
+    background: #ffd39b;
+}
+
+.ui-btn-arrow::after {
+    content: '↗';
+}
+
+/* fokus keyboard jelas di semua tautan (kontras lampu vs panel ±7:1) */
+:is(.ui-captions, .ui-loader) a:focus-visible {
+    outline: 2px solid var(--lamp);
+    outline-offset: 3px;
+    border-radius: 8px;
+}
+
+.ui-btn.is-primary:focus-visible {
+    outline-color: var(--text);
+}
+
+/* ---------- skill ---------- */
+
+.ui-groups {
+    display: grid;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.ui-group {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 10px;
+}
+
+.ui-group dt {
+    font: 500 11.5px/1.7 var(--ui-font-mono);
+    color: var(--accent);
+}
+
+/* ---------- tentang, asal, kontak ---------- */
+
+.ui-entry + .ui-entry {
+    margin-top: 10px;
+}
+
+.ui-entry-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.ui-entry .ui-meta,
+.ui-timeline .ui-meta {
+    margin-top: 2px;
+}
+
+.ui-entry-text {
+    margin-top: 6px;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.ui-certs li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.ui-soon {
+    padding: 3px 7px;
+    font: 500 11px/1.2 var(--ui-font-mono);
+    color: var(--lamp);
+    border: 1px dashed rgba(255, 196, 122, 0.55);
+    border-radius: 6px;
+}
+
+.ui-cert-link {
+    color: var(--text);
+    text-underline-offset: 3px;
+}
+
+.ui-places {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    margin-top: 4px;
+}
+
+.ui-places li {
+    font-size: 13.5px;
+    line-height: 1.35;
+}
+
+.ui-places .ui-muted {
+    display: block;
+    font: 400 11.5px/1.4 var(--ui-font-mono);
+}
+
+.ui-timeline {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    margin-top: 6px;
+    padding-left: 18px;
+}
+
+.ui-timeline::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 7px;
+    bottom: 7px;
+    width: 1.5px;
+    background: var(--ui-line);
+}
+
+.ui-timeline li {
+    position: relative;
+}
+
+.ui-timeline li::before {
+    content: '';
+    position: absolute;
+    left: -18px;
+    top: 0.42em;
+    width: 9px;
+    height: 9px;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+}
+
+.ui-links {
+    display: grid;
+    gap: 2px;
+    margin-top: 14px;
+}
+
+.ui-link {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 -10px;
+    padding: 8px 10px;
+    color: var(--text);
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.ui-link:hover {
+    background: rgba(232, 228, 218, 0.06);
+}
+
+.ui-link-key {
+    font: 500 12px/1.4 var(--ui-font-mono);
+    color: var(--accent);
+}
+
+.ui-link-key::before {
+    content: '> ';
+    content: '> ' / '';
+}
+
+.ui-link-val {
+    font-size: 14.5px;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: rgba(232, 228, 218, 0.35);
+    text-underline-offset: 3px;
+}
+
+.ui-link:hover .ui-link-val {
+    text-decoration-color: var(--lamp);
+}
+
+/* ---------- layar pembuka ---------- */
+
+.ui-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--bg);
+    transition: opacity 0.7s var(--ui-ease);
+}
+
+.ui-loader.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* posisi & padding sama dengan kartu hero, jadi nama tidak "melompat" saat loader pudar */
+.ui-loader-inner {
+    position: absolute;
+    top: var(--ui-hero-top);
+    left: var(--ui-gutter);
+    width: var(--ui-col);
+    padding: var(--ui-pad);
+    border: 1px solid transparent;
+}
+
+.ui-loader-bar {
+    position: relative;
+    height: 3px;
+    margin-top: 22px;
+    overflow: hidden;
+    background: rgba(232, 228, 218, 0.1);
+    border-radius: 3px;
+}
+
+.ui-loader-bar span {
+    position: absolute;
+    inset: 0;
+    background: var(--lamp);
+    transform-origin: left center;
+    transition: transform 0.25s ease-out;
+}
+
+.ui-loader-status {
+    margin-top: 10px;
+    font: 500 12px/1.4 var(--ui-font-mono);
+    color: var(--ui-muted);
+}
+
+.ui-loader-status .ui-tok {
+    color: var(--accent);
+}
+
+.ui-loader-pct {
+    color: var(--text);
+}
+
+/* ---------- animasi kecil ---------- */
+
+@keyframes ui-nudge {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(3px);
+    }
+}
+
+@keyframes ui-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+.ui-card:not(.is-on) .ui-hint-arrow::after,
+.ui-card:not(.is-on) .ui-layer-mark::after {
+    animation-play-state: paused;
+}
+
+/* kurangi gerakan: tanpa transform, cukup opacity singkat; loader langsung */
+@media (prefers-reduced-motion: reduce) {
+    .ui-card,
+    .ui-layer {
+        transform: none !important;
+        transition: opacity 0.2s linear !important;
+    }
+
+    .ui-hint-arrow::after,
+    .ui-layer-mark::after {
+        animation: none !important;
+    }
+
+    .ui-loader,
+    .ui-loader-bar span {
+        transition: none !important;
+    }
+}
+
+/* ---------- layar pendek (laptop 768px / jendela kecil): rapatkan ---------- */
+
+@media (max-height: 760px) {
+    :root {
+        --ui-top: clamp(12px, 6vh, 48px);
+        --ui-pad: 14px 16px 16px;
+        --ui-gap: 8px;
+    }
+
+    .ui-captions,
+    .ui-loader {
+        font-size: 13.5px;
+    }
+
+    .ui-lead,
+    .ui-desc {
+        font-size: 14px;
+    }
+
+    .ui-block,
+    .ui-blocks {
+        margin-top: 10px;
+    }
+
+    .ui-block:first-child {
+        margin-top: 0;
+    }
+
+    :is(.ui-points, .ui-layer-text, .ui-entry-text) {
+        font-size: 12.75px;
+    }
+
+    .ui-layers {
+        gap: 7px;
+    }
+}
+
+/* ---------- hp & layar sempit ---------- */
+
+@media (max-width: 640px) {
+    :root {
+        --ui-col: calc(100vw - 24px);
+        --ui-gutter: 12px;
+        --ui-top: max(12px, env(safe-area-inset-top));
+        --ui-pad: 14px 15px 16px;
+        --ui-blur: 6px;
+    }
+
+    .ui-captions,
+    .ui-loader {
+        font-size: 13.5px;
+    }
+
+    /* hero & loader di bawah layar, kamar tetap terlihat di atas */
+    .ui-hero,
+    .ui-loader-inner {
+        top: auto;
+        bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .ui-name {
+        font-size: 34px;
+    }
+
+    .ui-title {
+        font-size: 22px;
+    }
+
+    .ui-group {
+        grid-template-columns: 82px 1fr;
+    }
+}
