@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { journey } from '../scene/journey'
+import { gp } from './path'
 import { rig } from './rig'
 
 //amplitudo parallax mouse (meter)
@@ -9,6 +10,12 @@ const PARALLAX = { room: 0.03, inside: 0.6 }
 
 const right = new Vector3()
 const up = new Vector3()
+const back = new Vector3()
+
+const smooth = (a: number, b: number, x: number) => {
+    const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a)
+    return t * t * (3 - 2 * t)
+}
 
 //menggerakkan kamera mengikuti jalur sesuai progres journey (dibaca tiap frame, tanpa setState)
 export default function CameraRig() {
@@ -66,9 +73,24 @@ export default function CameraRig() {
             camera.position.addScaledVector(right, m.x * amp).addScaledVector(up, m.y * amp)
         }
 
+        //layar potret: FOV lebih lebar, hero mundur dan programmer ditengahkan
+        const portrait = Math.min(1, Math.max(0, (1 - camera.aspect) / 0.45))
+        if (portrait > 0 && pose.space === 'room') {
+            const heroEnd = gp('hero', 1)
+            const pr = journey.get().progress
+            if (pr < heroEnd) {
+                const w = (1 - smooth(gp('hero', 0.45), heroEnd, pr)) * portrait
+                const a = rig.anchors
+                back.copy(camera.position).sub(a.heroTarget)
+                camera.position.addScaledVector(back, 0.25 * w)
+                camera.position.x += (a.head.x - a.heroTarget.x) * w
+            }
+        }
+        const fov = pose.fov * (1 + 0.25 * portrait)
+
         //lensa per ruang
-        if (camera.fov !== pose.fov || camera.near !== pose.near || camera.far !== pose.far) {
-            camera.fov = pose.fov
+        if (camera.fov !== fov || camera.near !== pose.near || camera.far !== pose.far) {
+            camera.fov = fov
             camera.near = pose.near
             camera.far = pose.far
             camera.updateProjectionMatrix()

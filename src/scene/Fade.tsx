@@ -29,6 +29,7 @@ export default function Fade() {
         const m = new Mesh(geo, mat)
         m.frustumCulled = false
         m.renderOrder = 9999
+        m.name = 'PortalFade'
         m.visible = false
         return { m, geo, mat }
     }, [])

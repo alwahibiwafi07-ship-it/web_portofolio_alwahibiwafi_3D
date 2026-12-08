@@ -24,10 +24,10 @@ export const ENTRY_GATE = INSIDE_ORIGIN.clone().add(new Vector3(0, 10, 200))
 //orbit kamera saat build: [t lokal, bagian dari sapuan, jarak, tinggi, tinggi titik pandang]
 const BUILD: readonly [number, number, number, number, number][] = [
     [0.12, 0, 46, 15, 0.5],
-    [0.236, 0.2, 46, 12.5, 3],
-    [0.352, 0.42, 47, 14, 8],
-    [0.468, 0.63, 48, 17, 13],
-    [0.584, 0.83, 50, 21, 18],
+    [0.236, 0.2, 48, 12.5, 3],
+    [0.352, 0.42, 50, 14.5, 7],
+    [0.468, 0.63, 54, 17.5, 11],
+    [0.584, 0.83, 60, 22, 16],
 ]
 //jeda info: menara di kanan frame, ruang kosong di kiri
 const INFO = { t0: 0.74, t1: 0.88, r: 60, h: 15, lookY: 12, side: 17, extra: 6, drift: 1.5 }
@@ -100,10 +100,18 @@ function build() {
         keys.push({ seg: s.id, t: INFO.t0, pos: info0, look: infoLook })
         keys.push({ seg: s.id, t: INFO.t1, pos: info1, look: infoLook.clone() })
 
-        //berangkat: makin cepat lurus ke depan, sedikit naik, lewat di kanan menara
+        //berangkat: jarak fase info dipertahankan, melebar ke kiri menara lalu maju melewatinya
+        //titik dep (untuk arah dunia berikutnya) tetap, kamera sendiri bergeser lebih jauh ke kiri supaya tidak memotong menara
         const dir = flat(infoLook.clone().sub(info1))
-        const dep = info1.clone().addScaledVector(dir, 55).add(new Vector3(0, 9, 0))
-        keys.push({ seg: s.id, t: 1, pos: dep, look: dep.clone().addScaledVector(dir, 100).add(new Vector3(0, -8, 0)) })
+        const left = new Vector3(v.z, 0, -v.x)
+        const at = (side: number, ahead: number, up: number) => info1.clone().addScaledVector(left, side).addScaledVector(dir, ahead).add(new Vector3(0, up, 0))
+        const aim = (pos: Vector3, drop: number) => pos.clone().addScaledVector(dir, 100).add(new Vector3(0, -drop, 0))
+        const k1 = at(5, 0, 0.2)
+        const k2 = at(17, 16, 4)
+        const dep = at(22, 55, 9)
+        keys.push({ seg: s.id, t: 0.92, pos: k1, look: infoLook.clone().addScaledVector(left, 5) })
+        keys.push({ seg: s.id, t: 0.965, pos: k2, look: aim(k2, 4.5) })
+        keys.push({ seg: s.id, t: 1, pos: dep, look: aim(dep, 8) })
 
         worlds.push({ id: s.id, center: c.clone(), dir: s.dir, infoPos: info0, infoLook })
         psi = heading(dir)

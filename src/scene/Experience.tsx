@@ -3,11 +3,14 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import CameraRig from '../camera/CameraRig'
 import { markMounted, rig, setAnchors } from '../camera/rig'
-import Atmosphere from './Atmosphere'
 import Debug from './Debug'
 import Desk from './Desk'
 import Fade from './Fade'
 import Gates from './Gates'
+import Portals from './Portals'
+import RoomExtras from './RoomExtras'
+import Atmosphere from '../vfx/Atmosphere'
+import { MoodParticles } from '../vfx/Particles'
 import { journey, segmentAt, segmentIndex, useJourney } from './journey'
 import { LAZY_IDS, wantMounted, type LazyId } from './lazy'
 
@@ -42,7 +45,9 @@ function DevTools() {
     useEffect(() => {
         const render = () => {
             rig.snap = true
-            advance(performance.now() / 1000, true)
+            const fx = (window as unknown as { __postfx?: { render: () => void } }).__postfx
+            if (fx) fx.render()
+            else advance(performance.now() / 1000, true)
         }
         const info = () => {
             const s = journey.get()
@@ -106,10 +111,12 @@ export default function Experience({ room }: { room?: ReactNode }) {
                     <Desk onAnchors={setAnchors} />
                 </Suspense>
                 {room}
+                <RoomExtras />
             </group>
 
             <group ref={insideRef} visible={false}>
                 <Atmosphere />
+                <MoodParticles />
                 <Gates />
                 {LAZY_IDS.map((id) => {
                     if (!wantMounted(id, active)) return null
@@ -123,6 +130,7 @@ export default function Experience({ room }: { room?: ReactNode }) {
             </group>
 
             <Fade />
+            <Portals roomRef={roomRef} insideRef={insideRef} />
             <CameraRig />
             {import.meta.env.DEV && <DevTools />}
             {debug && <Debug roomRef={roomRef} insideRef={insideRef} />}

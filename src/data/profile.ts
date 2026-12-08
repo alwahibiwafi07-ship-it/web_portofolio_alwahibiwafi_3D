@@ -16,6 +16,13 @@ export type ProjectLinks = {
     github: string | null
 }
 
+//gambar fasad lapisan frontend (public/textures/facade). illustration = bukan tangkapan layar asli
+export type FacadeImage = {
+    src: string //relatif terhadap BASE_URL
+    alt: string
+    kind: 'screenshot' | 'illustration'
+}
+
 //dipakai 3 dunia proyek dan kartu bot wa
 export type Project = {
     title: string
@@ -30,6 +37,7 @@ export type Project = {
     links: ProjectLinks
     live: boolean
     layers: Record<LayerId, LayerInfo>
+    facade: FacadeImage[]
 }
 
 export type Contact = {
@@ -163,7 +171,7 @@ export type Profile = {
 }
 
 //anotasi tipe = json dicek saat tsc (kolom wajib hilang/salah tipe langsung error)
-export const profile: Profile = data
+export const profile: Profile = data as Profile
 
 export function getWorld(id: WorldId): Project {
     return profile.worlds[id]

@@ -12,8 +12,14 @@
         "status": "Baru menyelesaikan bootcamp dan magang di Dumbways Indonesia.",
         "openTo": "Terbuka untuk posisi Junior Fullstack Developer, kerja penuh waktu (onsite/remote) maupun freelance.",
         "languages": [
-            { "name": "Indonesia", "level": "aktif" },
-            { "name": "Inggris", "level": "dasar" }
+            {
+                "name": "Indonesia",
+                "level": "aktif"
+            },
+            {
+                "name": "Inggris",
+                "level": "dasar"
+            }
         ]
     },
     "seo": {
@@ -42,7 +48,15 @@
     ],
     "cv": null,
     "skills": {
-        "mostUsed": ["TypeScript", "React", "Vite", "Tailwind CSS", "Node.js + Express", "Prisma", "PostgreSQL"],
+        "mostUsed": [
+            "TypeScript",
+            "React",
+            "Vite",
+            "Tailwind CSS",
+            "Node.js + Express",
+            "Prisma",
+            "PostgreSQL"
+        ],
         "featured": [
             "TypeScript",
             "JavaScript",
@@ -58,26 +72,62 @@
             "AI API (Claude/Gemini)"
         ],
         "groups": [
-            { "id": "bahasa", "label": "Bahasa", "items": ["JavaScript", "TypeScript", "HTML", "CSS"] },
+            {
+                "id": "bahasa",
+                "label": "Bahasa",
+                "items": [
+                    "JavaScript",
+                    "TypeScript",
+                    "HTML",
+                    "CSS"
+                ]
+            },
             {
                 "id": "frontend",
                 "label": "Frontend",
-                "items": ["React", "Vite", "Next.js", "Tailwind CSS", "shadcn/ui", "Bootstrap", "React Router", "Zustand", "React Hook Form"]
+                "items": [
+                    "React",
+                    "Vite",
+                    "Next.js",
+                    "Tailwind CSS",
+                    "shadcn/ui",
+                    "Bootstrap",
+                    "React Router",
+                    "Zustand",
+                    "React Hook Form"
+                ]
             },
             {
                 "id": "backend",
                 "label": "Backend",
-                "items": ["Node.js", "Express 5", "REST API", "Prisma 7", "JWT", "bcrypt", "Zod", "Better Auth"]
+                "items": [
+                    "Node.js",
+                    "Express 5",
+                    "REST API",
+                    "Prisma 7",
+                    "JWT",
+                    "bcrypt",
+                    "Zod",
+                    "Better Auth"
+                ]
             },
             {
                 "id": "database",
                 "label": "Database",
-                "items": ["PostgreSQL (Docker & Neon)", "SQLite (Cloudflare Durable Object)"]
+                "items": [
+                    "PostgreSQL (Docker & Neon)",
+                    "SQLite (Cloudflare Durable Object)"
+                ]
             },
             {
                 "id": "deploy",
                 "label": "Deploy / cloud",
-                "items": ["Vercel", "GitHub Pages + GitHub Actions", "Cloudflare Workers", "Docker"]
+                "items": [
+                    "Vercel",
+                    "GitHub Pages + GitHub Actions",
+                    "Cloudflare Workers",
+                    "Docker"
+                ]
             },
             {
                 "id": "integrasi",
@@ -93,8 +143,26 @@
                     "server MCP"
                 ]
             },
-            { "id": "tools", "label": "Tools", "items": ["Git", "GitHub", "Docker", "Postman", "pnpm"] },
-            { "id": "desain", "label": "Desain", "items": ["Desain UI", "desain presentasi", "Canva"] }
+            {
+                "id": "tools",
+                "label": "Tools",
+                "items": [
+                    "Git",
+                    "GitHub",
+                    "Docker",
+                    "Postman",
+                    "pnpm"
+                ]
+            },
+            {
+                "id": "desain",
+                "label": "Desain",
+                "items": [
+                    "Desain UI",
+                    "desain presentasi",
+                    "Canva"
+                ]
+            }
         ]
     },
     "worlds": {
@@ -134,7 +202,10 @@
             },
             "live": false,
             "layers": {
-                "ui": { "text": "layar kasir + dashboard pemilik", "detail": null },
+                "ui": {
+                    "text": "layar kasir + dashboard pemilik",
+                    "detail": null
+                },
                 "database": {
                     "text": "PostgreSQL + Prisma 7",
                     "detail": "tabel User, Category, Menu, Transaction, TransactionItem, StockLog, AiReport"
@@ -143,9 +214,27 @@
                     "text": "Express 5, JWT, bcrypt, Zod, Midtrans QRIS, Gemini API, Telegram Bot API",
                     "detail": null
                 },
-                "frontend": { "text": "React, Vite, TypeScript, Tailwind, shadcn/ui", "detail": null },
-                "deploy": { "text": "belum online", "detail": "jalan di komputer, database di Docker" }
-            }
+                "frontend": {
+                    "text": "React, Vite, TypeScript, Tailwind, shadcn/ui",
+                    "detail": null
+                },
+                "deploy": {
+                    "text": "belum online",
+                    "detail": "jalan di komputer, database di Docker"
+                }
+            },
+            "facade": [
+                {
+                    "src": "textures/facade/awak-1.jpg",
+                    "alt": "Ilustrasi tata letak layar kasir Awak Punyo: menu per kategori, keranjang dengan PB1 10 persen, tombol bayar Tunai dan QRIS. Ini ilustrasi, bukan tangkapan layar.",
+                    "kind": "illustration"
+                },
+                {
+                    "src": "textures/facade/awak-2.jpg",
+                    "alt": "Ilustrasi tata letak dashboard pemilik Awak Punyo: kartu ringkasan hari ini dan daftar transaksi terakhir. Ini ilustrasi, bukan tangkapan layar.",
+                    "kind": "illustration"
+                }
+            ]
         },
         "worldPostNow": {
             "title": "Post Now",
@@ -175,7 +264,10 @@
             },
             "live": true,
             "layers": {
-                "ui": { "text": "layar tulis post, kalender konten, analitik, inbox", "detail": null },
+                "ui": {
+                    "text": "layar tulis post, kalender konten, analitik, inbox",
+                    "detail": null
+                },
                 "database": {
                     "text": "SQLite di Cloudflare Durable Objects + simpanan browser (Zustand persist)",
                     "detail": null
@@ -184,9 +276,27 @@
                     "text": "Cloudflare Workers (jadwal tiap menit), endpoint MCP, API Bluesky/Mastodon/Telegram/Discord",
                     "detail": null
                 },
-                "frontend": { "text": "React, Vite, TypeScript, Tailwind 4, Zustand", "detail": null },
-                "deploy": { "text": "GitHub Pages + GitHub Actions, server di Cloudflare Workers", "detail": null }
-            }
+                "frontend": {
+                    "text": "React, Vite, TypeScript, Tailwind 4, Zustand",
+                    "detail": null
+                },
+                "deploy": {
+                    "text": "GitHub Pages + GitHub Actions, server di Cloudflare Workers",
+                    "detail": null
+                }
+            },
+            "facade": [
+                {
+                    "src": "textures/facade/postnow-1.jpg",
+                    "alt": "Tangkapan layar halaman Kalender konten di aplikasi Post Now (data demo).",
+                    "kind": "screenshot"
+                },
+                {
+                    "src": "textures/facade/postnow-2.jpg",
+                    "alt": "Tangkapan layar halaman Analitik di aplikasi Post Now (data demo).",
+                    "kind": "screenshot"
+                }
+            ]
         },
         "worldRoutinely": {
             "title": "Routinely",
@@ -213,7 +323,10 @@
             },
             "live": true,
             "layers": {
-                "ui": { "text": "layar kalender, tambah jadwal pakai AI, paket langganan", "detail": null },
+                "ui": {
+                    "text": "layar kalender, tambah jadwal pakai AI, paket langganan",
+                    "detail": null
+                },
                 "database": {
                     "text": "PostgreSQL di Neon + Prisma 7",
                     "detail": "tabel User, Session, Account, Jadwal, Kejadian, Langganan, Pembayaran"
@@ -222,9 +335,27 @@
                     "text": "Next.js 16, Better Auth (login Google), Gemini API, Google Calendar API, Midtrans",
                     "detail": null
                 },
-                "frontend": { "text": "Next.js, React, TypeScript, Tailwind", "detail": null },
-                "deploy": { "text": "Vercel", "detail": null }
-            }
+                "frontend": {
+                    "text": "Next.js, React, TypeScript, Tailwind",
+                    "detail": null
+                },
+                "deploy": {
+                    "text": "Vercel",
+                    "detail": null
+                }
+            },
+            "facade": [
+                {
+                    "src": "textures/facade/routinely-1.jpg",
+                    "alt": "Tangkapan layar halaman depan Routinely: kalimat sehari-hari diubah AI menjadi draf jadwal.",
+                    "kind": "screenshot"
+                },
+                {
+                    "src": "textures/facade/routinely-2.jpg",
+                    "alt": "Tangkapan layar halaman depan Routinely: cara kerja, harga, dan keamanan data.",
+                    "kind": "screenshot"
+                }
+            ]
         }
     },
     "botWa": {
@@ -236,16 +367,39 @@
         "solution": "Server menerima pesan WhatsApp lewat webhook Bird, bertanya ke Claude, lalu mengirim balasannya.",
         "solutionPoints": [],
         "result": "Bot membalas otomatis dan mengingat percakapan per nomor. Pesan palsu ditolak (verifikasi tanda tangan webhook), kiriman dobel diabaikan, dan jawaban panjang dipecah sesuai batas WhatsApp.",
-        "tech": ["Node.js", "Claude API", "Bird API (webhook)"],
-        "links": { "demo": null, "github": null },
+        "tech": [
+            "Node.js",
+            "Claude API",
+            "Bird API (webhook)"
+        ],
+        "links": {
+            "demo": null,
+            "github": null
+        },
         "live": false,
         "layers": {
-            "ui": { "text": "diagram alur pesan", "detail": null },
-            "database": { "text": "tidak ada", "detail": "riwayat chat per nomor disimpan di RAM" },
-            "backend": { "text": "Node.js, webhook Bird (cek tanda tangan), Claude API", "detail": null },
-            "frontend": { "text": "tidak ada", "detail": "lewat chat WhatsApp" },
-            "deploy": { "text": "belum online", "detail": "komputer + tunnel (cloudflared/ngrok)" }
-        }
+            "ui": {
+                "text": "diagram alur pesan",
+                "detail": null
+            },
+            "database": {
+                "text": "tidak ada",
+                "detail": "riwayat chat per nomor disimpan di RAM"
+            },
+            "backend": {
+                "text": "Node.js, webhook Bird (cek tanda tangan), Claude API",
+                "detail": null
+            },
+            "frontend": {
+                "text": "tidak ada",
+                "detail": "lewat chat WhatsApp"
+            },
+            "deploy": {
+                "text": "belum online",
+                "detail": "komputer + tunnel (cloudflared/ngrok)"
+            }
+        },
+        "facade": []
     },
     "experience": [
         {
@@ -305,7 +459,12 @@
         }
     ],
     "selfTaught": "Sebelum bootcamp: belajar pemrograman secara otodidak.",
-    "certificates": [{ "title": "Sertifikat Bootcamp Dumbways", "file": null }],
+    "certificates": [
+        {
+            "title": "Sertifikat Bootcamp Dumbways",
+            "file": null
+        }
+    ],
     "origin": {
         "hometown": "Solok",
         "region": "Sumatera Barat",
@@ -366,7 +525,13 @@
                 }
             }
         ],
-        "timeline": ["sd", "mts", "sma", "bootcamp", "magang"]
+        "timeline": [
+            "sd",
+            "mts",
+            "sma",
+            "bootcamp",
+            "magang"
+        ]
     },
     "ui": {
         "hero": {
@@ -389,11 +554,31 @@
             "notLive": "belum online"
         },
         "layers": {
-            "ui": { "cmd": "ui", "name": "Desain UI", "stage": "blueprint" },
-            "database": { "cmd": "database", "name": "Database", "stage": "fondasi" },
-            "backend": { "cmd": "backend", "name": "Backend/API", "stage": "rangka" },
-            "frontend": { "cmd": "frontend", "name": "Frontend", "stage": "fasad" },
-            "deploy": { "cmd": "deploy", "name": "Deploy", "stage": "lampu menyala" }
+            "ui": {
+                "cmd": "ui",
+                "name": "Desain UI",
+                "stage": "blueprint"
+            },
+            "database": {
+                "cmd": "database",
+                "name": "Database",
+                "stage": "fondasi"
+            },
+            "backend": {
+                "cmd": "backend",
+                "name": "Backend/API",
+                "stage": "rangka"
+            },
+            "frontend": {
+                "cmd": "frontend",
+                "name": "Frontend",
+                "stage": "fasad"
+            },
+            "deploy": {
+                "cmd": "deploy",
+                "name": "Deploy",
+                "stage": "lampu menyala"
+            }
         },
         "skills": {
             "label": "skill",

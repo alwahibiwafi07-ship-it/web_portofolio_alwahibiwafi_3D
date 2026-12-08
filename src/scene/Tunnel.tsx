@@ -60,7 +60,7 @@ export default function Tunnel() {
 
         //12 skill: bentuk menyala bergantian kiri-kanan
         const skills: Mesh[] = []
-        const geo = new OctahedronGeometry(1.3, 0)
+        const geo = new OctahedronGeometry(0.8, 0)
         for (let k = 0; k < 12; k++) {
             const { pos, tan } = tun.at(tun.length * (0.08 + (0.7 * k) / 11))
             const right = new Vector3().crossVectors(tan, UP).normalize()
@@ -68,7 +68,7 @@ export default function Tunnel() {
             const side = k % 2 === 0 ? 1 : -1
             const color = new Color().setHSL(k / 12, 0.75, 0.6)
             const mesh = new Mesh(geo, new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.1, roughness: 0.35 }))
-            mesh.position.copy(pos).addScaledVector(right, side * 5.4).addScaledVector(up, k % 4 < 2 ? 0.6 : 2.8)
+            mesh.position.copy(pos).addScaledVector(right, side * 6.8).addScaledVector(up, k % 4 < 2 ? 0.6 : 2.8)
             group.add(mesh)
             skills.push(mesh)
         }

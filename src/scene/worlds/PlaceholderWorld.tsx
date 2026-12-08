@@ -23,7 +23,7 @@ import {
 } from 'three'
 import { journey, layerRange, LAYERS, localProgress, type LayerId, type WorldId } from '../journey'
 import { worldLayout } from '../../camera/inside'
-import { markMounted } from '../../camera/rig'
+import { markMounted, rig } from '../../camera/rig'
 import { THEMES } from '../themes'
 import { disposeTree, distToPath, groundMaterial, rng, seedOf } from './shared'
 
@@ -207,7 +207,7 @@ export default function PlaceholderWorld({ id, terrain }: { id: WorldId; terrain
     const w = useMemo(() => {
         const group = new Group()
         group.position.copy(layout.center)
-        const ground = new Mesh(new CircleGeometry(118, 72), groundMaterial(theme.ground, theme.grid, 118))
+        const ground = new Mesh(new CircleGeometry(100, 72), groundMaterial(theme.ground, theme.grid, 100))
         ground.rotation.x = -Math.PI / 2
         ground.renderOrder = -1
         group.add(ground)
@@ -225,6 +225,9 @@ export default function PlaceholderWorld({ id, terrain }: { id: WorldId; terrain
     useEffect(() => () => disposeTree(w.group), [w])
 
     useFrame(() => {
+        //dunia yang jauh disembunyikan supaya grid tetangga tidak bocor di horizon
+        w.group.visible = rig.pose.pos.distanceTo(layout.center) < 200
+        if (!w.group.visible) return
         const local = localProgress(id, journey.get().progress)
         for (let i = 0; i < LAYERS.length; i++) {
             const { start, end } = layerRange(i)

@@ -1,8 +1,11 @@
-import { useLayoutEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Mesh, Object3D, Vector3 } from 'three'
+import { FrontSide, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 import { readRoomAnchors, type RoomAnchors } from './roomAnchors'
 import { markMounted } from '../camera/rig'
+import { createMonitorScreen, createPhoneScreen, type ScreenTexture } from '../ui/screens'
+import { portalLinks } from './portalLinks'
 
 const MODEL = '/models/desk.glb'
 
@@ -11,6 +14,7 @@ const noShadow = (name: string) => name.startsWith('City') || name === 'Sky' || 
 
 export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => void }) {
     const { scene } = useGLTF(MODEL)
+    const screens = useRef<ScreenTexture[]>([])
 
     //posisi lampu dicari berdasarkan nama, dengan cadangan kalau node belum ada
     const lamp = useMemo(() => {
@@ -34,9 +38,45 @@ export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => voi
             o.receiveShadow = !noShadow(o.name)
         })
         onAnchors(readRoomAnchors(scene))
+
+        //layar monitor (editor kode) dan layar hp dipasang sebagai emissive map
+        const made: ScreenTexture[] = []
+        const attach = (name: string, make: () => ScreenTexture, intensity: number, flip = false) => {
+            const o = scene.getObjectByName(name)
+            if (!(o instanceof Mesh) || Array.isArray(o.material)) return null
+            const sc = make()
+            //uv mesh layar terbalik vertikal
+            if (flip) {
+                sc.texture.flipY = false
+            }
+            const m = (o.material as MeshStandardMaterial).clone()
+            m.color.set('#050608')
+            m.map = null
+            m.side = FrontSide
+            m.emissive.set('#ffffff')
+            m.emissiveMap = sc.texture
+            m.emissiveIntensity = intensity
+            m.needsUpdate = true
+            o.material = m
+            made.push(sc)
+            return o
+        }
+        portalLinks.monitor = attach('Monitor_Screen', createMonitorScreen, 1, true)
+        attach('Phone_Screen', createPhoneScreen, 0.9, true)
+        screens.current = made
+
         markMounted('desk', true)
-        return () => markMounted('desk', false)
+        return () => {
+            markMounted('desk', false)
+            portalLinks.monitor = null
+            screens.current = []
+            for (const sc of made) sc.dispose()
+        }
     }, [scene, onAnchors])
+
+    useFrame(({ clock }) => {
+        for (const sc of screens.current) sc.update(clock.elapsedTime)
+    })
 
     return (
         <>

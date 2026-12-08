@@ -95,8 +95,7 @@ export function createMoodState(): MoodState {
 //titik perpindahan: antara dua titik = campuran halus (smoothstep)
 //perpindahan antar dunia terjadi di fase depart + awal arrive dunia berikutnya
 const STOPS: readonly [number, MoodKey][] = [
-    [gp('worldAwak', 0), 'gate'],
-    [gp('worldAwak', 0.07), 'worldAwak'],
+    [gp('worldAwak', 0), 'worldAwak'],
     [gp('worldAwak', 0.9), 'worldAwak'],
     [gp('worldPostNow', 0.08), 'worldPostNow'],
     [gp('worldPostNow', 0.9), 'worldPostNow'],

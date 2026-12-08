@@ -138,7 +138,8 @@ export class JourneyPath {
         this.inside = inside
         this.roomOut = roomOut
         this.cuts = [inside.p0, inside.p1]
-        this.fadeAt = [gp('portalIn', 0.86), gp('worldAwak', 0.035), gp('portalOut', 0.36), gp('portalOut', 0.6)]
+        //tutupan hanya menyembunyikan lompatan di titik tembus; selebihnya dikerjakan efek portal
+        this.fadeAt = [gp('portalIn', 0.97), gp('worldAwak', 0.01), gp('portalOut', 0.47), gp('portalOut', 0.53)]
     }
 
     pieceAt(p: number): Piece {
@@ -160,7 +161,9 @@ export class JourneyPath {
         out.space = piece.space
         out.fade = this.fade(p)
         const l = LENS[piece.space]
-        out.fov = l.fov
+        //lensa melebar saat bingkai papan gabus supaya utuh di sepertiga kanan
+        const wide = smooth(gp('about', 0.45), gp('about', 0.6), p) * (1 - smooth(gp('origin', 0.1), gp('origin', 0.4), p))
+        out.fov = l.fov * (1 + 0.2 * wide)
         out.near = l.near
         out.far = l.far
     }
@@ -194,9 +197,11 @@ function roomKeys(a: RoomAnchors) {
     //muncul dari layar menghadap +z (melihat programmer), naik & mundur ke atas monitor,
     //lalu menoleh 180 derajat (lewat kiri ruangan) ke papan gabus
     const p0 = add(onN(0.075), 0, 0.36, 0)
-    const aboutLook = v(a.cork.x - 0.14, a.aboutTarget.y, a.cork.z)
+    //mundur & geser sedikit supaya papan gabus utuh di sepertiga kanan, kiri lega untuk teks
+    const camAbout = add(a.camAbout, -0.15, 0, 0.42)
+    const aboutLook = v(a.cork.x - 0.36, a.aboutTarget.y, a.cork.z)
     const turnAt = (f: number, dx: number, dz: number, dy: number) => {
-        const pos = p0.clone().lerp(a.camAbout, f).add(v(0, Math.sin(f * Math.PI) * 0.04, 0))
+        const pos = p0.clone().lerp(camAbout, f).add(v(0, Math.sin(f * Math.PI) * 0.04, 0))
         return { pos, look: pos.clone().add(v(dx, dy, dz)) }
     }
     const t1 = turnAt(0.31, -0.7, 0.7, -0.2)
@@ -204,7 +209,8 @@ function roomKeys(a: RoomAnchors) {
     const t3 = turnAt(0.78, -0.7, -0.7, 0)
     const originPos = v(a.map.x - 0.2, a.camOrigin.y, a.camOrigin.z)
     const originLook = v(a.map.x - 0.2, a.originTarget.y, a.map.z)
-    const contactLook = add(a.contactTarget, -0.07, 0, 0)
+    const contactLook = add(a.contactTarget, -0.11, 0, 0)
+    const camContact = add(a.camContact, 0, 0.03, 0.1)
     const roomOut: Key[] = [
         { seg: 'portalOut', t: 0.5, pos: onN(0.03), look: onN(1.03) },
         { seg: 'portalOut', t: 0.62, pos: add(onN(0.16), 0, 0.035, 0), look: H.clone() },
@@ -214,12 +220,13 @@ function roomKeys(a: RoomAnchors) {
         { seg: 'about', t: 0.18, ...t1 },
         { seg: 'about', t: 0.33, ...t2 },
         { seg: 'about', t: 0.45, ...t3 },
-        { seg: 'about', t: 0.58, pos: a.camAbout.clone(), look: aboutLook },
-        { seg: 'about', t: 0.88, pos: add(a.camAbout, -0.005, 0, -0.025), look: aboutLook.clone() },
+        { seg: 'about', t: 0.58, pos: camAbout.clone(), look: aboutLook },
+        { seg: 'about', t: 0.88, pos: add(camAbout, -0.005, 0, -0.025), look: aboutLook.clone() },
         { seg: 'origin', t: 0.45, pos: originPos, look: originLook },
         { seg: 'origin', t: 0.85, pos: add(originPos, 0.01, 0, -0.025), look: originLook.clone() },
-        { seg: 'contact', t: 0.55, pos: a.camContact.clone(), look: contactLook },
-        { seg: 'contact', t: 1, pos: add(a.camContact, 0.004, -0.008, -0.012), look: contactLook.clone() },
+        { seg: 'contact', t: 0.5, pos: camContact.clone(), look: contactLook },
+        //gerakan selesai di sekitar p 0.985
+        { seg: 'contact', t: 0.85, pos: add(camContact, 0.006, -0.012, -0.03), look: contactLook.clone() },
     ]
     return { roomIn, roomOut }
 }

@@ -4,6 +4,7 @@ import { BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMa
 import { ENTRY_GATE, EXIT_GATE, GATE_H, GATE_W } from '../camera/inside'
 import { gp } from '../camera/path'
 import { journey } from './journey'
+import { portalLinks } from './portalLinks'
 import { SCREEN_COLOR } from './themes'
 import { disposeTree } from './worlds/shared'
 
@@ -23,7 +24,11 @@ function frame(center: Vector3, withScreen: boolean) {
     bar(t, GATE_H, GATE_W / 2 + t / 2, 0)
     if (withScreen) {
         //permukaan "layar" dilihat dari belakang, warnanya sama dengan fade
-        const s = new Mesh(new PlaneGeometry(GATE_W, GATE_H), new MeshBasicMaterial({ color: SCREEN_COLOR, side: DoubleSide }))
+        //menghadap kamera yang datang dari -z; isinya jendela ke kamar (diisi Portals)
+        const mat = new MeshBasicMaterial({ color: SCREEN_COLOR, side: DoubleSide, fog: false, toneMapped: false })
+        const s = new Mesh(new PlaneGeometry(GATE_W, GATE_H), mat)
+        s.rotation.y = Math.PI
+        s.name = 'ExitWindow'
         g.add(s)
     }
     return g
@@ -32,13 +37,15 @@ function frame(center: Vector3, withScreen: boolean) {
 //gerbang masuk (kamera muncul dari sini) & gerbang keluar (sisi belakang layar)
 export default function Gates() {
     const g = useMemo(() => ({ entry: frame(ENTRY_GATE, false), exit: frame(EXIT_GATE, true) }), [])
-    useEffect(
-        () => () => {
+    useEffect(() => {
+        const w = g.exit.getObjectByName('ExitWindow') as Mesh | undefined
+        portalLinks.exitMat = (w?.material as MeshBasicMaterial) ?? null
+        return () => {
+            portalLinks.exitMat = null
             disposeTree(g.entry)
             disposeTree(g.exit)
-        },
-        [g],
-    )
+        }
+    }, [g])
     const showEntry = gp('worldAwak', 0.3)
     const showExit = gp('worldRoutinely', 0.9)
     useFrame(() => {

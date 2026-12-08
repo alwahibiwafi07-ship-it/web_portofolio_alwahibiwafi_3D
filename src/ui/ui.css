@@ -78,7 +78,34 @@
 }
 
 .ui-hero {
-    top: var(--ui-hero-top);
+    /* kiri-bawah, ringkas: poster di dinding kiri tetap terlihat */
+    top: auto;
+    bottom: clamp(16px, 5vh, 48px);
+    width: min(400px, calc(100vw - 32px));
+}
+
+.ui-hero .ui-name {
+    font-size: clamp(30px, 3.4vw, 44px);
+}
+
+.ui-hero .ui-lead {
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.ui-hero .ui-hint {
+    margin-top: 10px;
+}
+
+/* lorong tidak punya kartu kepala, jadi panelnya boleh lebih tinggi */
+#cap-tunnel .ui-card.ui-part {
+    max-height: calc(100vh - var(--ui-top) - 24px);
+}
+
+/* kartu kontak di kiri-bawah: cangkir (kiri-atas) dan hp (kanan) tetap terlihat */
+.ui-low {
+    top: auto;
+    bottom: clamp(16px, 5vh, 48px);
 }
 
 /* panel bergantian (log ↔ info, skill ↔ bot wa) ditumpuk di posisi yang sama */
@@ -91,11 +118,15 @@
     margin-top: 0;
 }
 
-.ui-part {
+.ui-card.ui-part {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
+    /* cadangan: panel tidak pernah melewati tepi bawah layar */
+    max-height: calc(100vh - var(--ui-top) - 170px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* ---------- panel ---------- */
@@ -671,9 +702,10 @@
 /* posisi & padding sama dengan kartu hero, jadi nama tidak "melompat" saat loader pudar */
 .ui-loader-inner {
     position: absolute;
-    top: var(--ui-hero-top);
+    top: auto;
+    bottom: clamp(16px, 5vh, 48px);
     left: var(--ui-gutter);
-    width: var(--ui-col);
+    width: min(400px, calc(100vw - 32px));
     padding: var(--ui-pad);
     border: 1px solid transparent;
 }
@@ -811,8 +843,29 @@
         bottom: max(16px, env(safe-area-inset-bottom));
     }
 
-    .ui-name {
-        font-size: 34px;
+    .ui-name,
+    .ui-hero .ui-name {
+        font-size: 30px;
+    }
+
+    /* hero ringkas di hp: ringkasan satu kalimat, tanpa petunjuk gulir */
+    .ui-hero {
+        width: calc(100vw - 24px);
+    }
+
+    .ui-hero .ui-hint {
+        display: none;
+    }
+
+    .ui-hero .ui-role {
+        margin-top: 4px;
+        font-size: 15px;
+    }
+
+    .ui-hero .ui-lead {
+        margin-top: 6px;
+        font-size: 13px;
+        line-height: 1.45;
     }
 
     .ui-title {

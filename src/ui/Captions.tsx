@@ -435,7 +435,7 @@ function Contact() {
     const on = useJourney((s) => s.segment === 'contact')
     const jump = useJump('contact', 0.5)
     return (
-        <section id="cap-contact" className="ui-sec" aria-labelledby="cap-contact-title">
+        <section id="cap-contact" className="ui-sec ui-low" aria-labelledby="cap-contact-title">
             <Card on={on} onHiddenFocus={jump}>
                 <Label>{ui.contact.label}</Label>
                 <h2 id="cap-contact-title" className="ui-title">
