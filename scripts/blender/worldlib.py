@@ -174,10 +174,17 @@ class MB:
                 for e in f.edges:
                     e.smooth = False
 
-    def box(self, c, s, m, col="#ffffff", rot=None, uv=1.0):
+    def box(self, c, s, m, col="#ffffff", rot=None, uv=1.0, bev=0.0):
         g = bmesh.ops.create_cube(self.bm, size=1.0)
         _xf(g["verts"], s, rot, c)
-        return self.fin(_faces(g["verts"]), m, col, uv)
+        fs = _faces(g["verts"])
+        if bev:
+            # tepi dipotong miring (chamfer) khusus kotak ini
+            es = list({e for f in fs for e in f.edges})
+            r = bmesh.ops.bevel(self.bm, geom=es + list(g["verts"]), offset=min(bev, min(s) * 0.45), segments=1,
+                                affect="EDGES", profile=0.5, clamp_overlap=True)
+            fs = list({f for f in fs if f.is_valid} | set(r["faces"]))
+        return self.fin(fs, m, col, uv)
 
     def cyl(self, c, r1, r2, h, m, col="#ffffff", seg=16, rot=None, caps=True, base=False, uv=1.0, sm=True):
         g = bmesh.ops.create_cone(self.bm, cap_ends=caps, cap_tris=False, segments=seg, radius1=r1, radius2=r2, depth=h)
@@ -232,9 +239,11 @@ class MB:
         a, b = w / 2, h / 2
         return self.extrude([(-a, -b), (a, -b), (a, b), (-a, b)], p0, p1, m, col, up, uv)
 
-    def tube(self, pts, r, m, col="#ffffff", seg=8, uvlen=10.0, caps=True, sm=True):
+    def tube(self, pts, r, m, col="#ffffff", seg=8, uvlen=10.0, caps=True, sm=True, colfn=None):
+        # r boleh daftar (jari-jari per titik), colfn(j) = warna ruas ke-j
         pts = [Vector(p) for p in pts]
         n = len(pts)
+        rr = list(r) if isinstance(r, (list, tuple)) else [r] * n
         tans = [(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized() for i in range(n)]
         ref = Vector((0, 0, 1)) if abs(tans[0].z) < 0.9 else Vector((1, 0, 0))
         u = (ref - tans[0] * ref.dot(tans[0])).normalized()
@@ -245,9 +254,9 @@ class MB:
                 u = (u - tans[i] * u.dot(tans[i])).normalized()
                 L.append(L[-1] + (p - pts[i - 1]).length)
             w = tans[i].cross(u)
-            rings.append([self.bm.verts.new(p + (u * math.cos(2 * PI * k / seg) + w * math.sin(2 * PI * k / seg)) * r)
+            rings.append([self.bm.verts.new(p + (u * math.cos(2 * PI * k / seg) + w * math.sin(2 * PI * k / seg)) * rr[i])
                           for k in range(seg)])
-        fs = []
+        fs, groups = [], {}
         for j in range(n - 1):
             r0, r1 = rings[j], rings[j + 1]
             for k in range(seg):
@@ -256,7 +265,9 @@ class MB:
                 for lp, (a, b) in zip(f.loops, ((k / seg, L[j]), ((k + 1) / seg, L[j]), ((k + 1) / seg, L[j + 1]), (k / seg, L[j + 1]))):
                     lp[self.uv].uv = (a, b / uvlen)
                 fs.append(f)
-        self.fin(fs, m, col, "keep", sm)
+                groups.setdefault(colfn(j) if colfn else col, []).append(f)
+        for c, g in groups.items():
+            self.fin(g, m, c, "keep", sm)
         if caps:
             cs = [self.bm.faces.new(list(reversed(rings[0]))), self.bm.faces.new(rings[-1])]
             self.fin(cs, m, col, 1.0, False)

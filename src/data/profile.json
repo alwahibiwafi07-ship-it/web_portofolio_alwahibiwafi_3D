@@ -608,6 +608,30 @@
             "title": "Mari bekerja sama",
             "location": "domisili"
         },
+        "nav": {
+            "label": "Navigasi situs",
+            "progress": "Progres perjalanan",
+            "goTo": "Loncat ke",
+            "stops": {
+                "hero": "Kamar",
+                "worldAwak": "Awak Punyo",
+                "worldPostNow": "Post Now",
+                "worldRoutinely": "Routinely",
+                "tunnel": "Skill",
+                "about": "Tentang",
+                "origin": "Asal",
+                "contact": "Kontak"
+            },
+            "menu": {
+                "open": "Menu",
+                "close": "Tutup menu",
+                "projects": "Proyek",
+                "about": "Tentang",
+                "contact": "Kontak",
+                "cv": "Versi biasa / CV"
+            },
+            "skip": "Lewati perjalanan"
+        },
         "newTab": "(membuka tab baru)"
     }
 }
