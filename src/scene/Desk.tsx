@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { FrontSide, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
+import { FrontSide, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, TextureLoader, Vector3, type Texture } from 'three'
+import profile from '../data/profile.json'
 import { readRoomAnchors, type RoomAnchors } from './roomAnchors'
 import { markMounted } from '../camera/rig'
 import { createMonitorScreen, createPhoneScreen, type ScreenTexture } from '../ui/screens'
@@ -11,6 +12,50 @@ const MODEL = '/models/desk.glb'
 
 //benda yang tidak perlu ikut bayangan
 const noShadow = (name: string) => name.startsWith('City') || name === 'Sky' || name === 'Moon'
+
+//gambar sertifikat pertama dipasang di bingkai dinding (Certificate_Surface 0,30 x 0,20 m)
+//kalau file belum ada, bingkai tetap kertas polos. kembalikan fungsi pembuang
+const CERT_ASPECT = 0.3 / 0.2
+function attachCertificate(scene: Object3D): () => void {
+    const file = profile.certificates.find((c) => c.file)?.file
+    const o = scene.getObjectByName('Certificate_Surface')
+    if (!file || !(o instanceof Mesh) || Array.isArray(o.material)) return () => undefined
+    const original = o.material
+    let tex: Texture | null = null
+    let dead = false
+    new TextureLoader().load(`${import.meta.env.BASE_URL}certificates/${file}`, (t) => {
+        if (dead) return t.dispose()
+        tex = t
+        t.colorSpace = SRGBColorSpace
+        //uv bidang ini terbalik vertikal (sama seperti layar monitor)
+        t.flipY = false
+        t.anisotropy = 8
+        //isi penuh lebar bingkai, potong sedikit atas-bawah (pinggir sertifikat kosong)
+        const img = t.image as { width: number; height: number }
+        const k = img.width / img.height / CERT_ASPECT
+        if (k < 1) {
+            t.repeat.set(1, k)
+            t.offset.set(0, (1 - k) / 2)
+        }
+        const m = (original as MeshStandardMaterial).clone()
+        m.color.set('#ffffff')
+        m.map = t
+        //sedikit cahaya sendiri supaya tetap terbaca di kamar malam
+        m.emissive.set('#ffffff')
+        m.emissiveMap = t
+        m.emissiveIntensity = 0.3
+        m.needsUpdate = true
+        o.material = m
+    })
+    return () => {
+        dead = true
+        if (o.material !== original) {
+            ;(o.material as MeshStandardMaterial).dispose()
+            o.material = original
+        }
+        tex?.dispose()
+    }
+}
 
 export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => void }) {
     const { scene } = useGLTF(MODEL)
@@ -64,6 +109,7 @@ export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => voi
         portalLinks.monitor = attach('Monitor_Screen', createMonitorScreen, 1, true)
         attach('Phone_Screen', createPhoneScreen, 0.9, true)
         screens.current = made
+        const stopCert = attachCertificate(scene)
 
         markMounted('desk', true)
         return () => {
@@ -71,6 +117,7 @@ export default function Desk({ onAnchors }: { onAnchors: (a: RoomAnchors) => voi
             portalLinks.monitor = null
             screens.current = []
             for (const sc of made) sc.dispose()
+            stopCert()
         }
     }, [scene, onAnchors])
 

@@ -37,8 +37,8 @@ const START_THETA = 20 //sudut awal build (kanonik), dikali arah orbit
 //dir 1 = kamera bergeser ke kanan (rute belok kiri), -1 = sebaliknya
 const SPECS: readonly { id: WorldId; dir: 1 | -1; sweep: number }[] = [
     { id: 'worldAwak', dir: 1, sweep: 80 },
-    { id: 'worldPostNow', dir: -1, sweep: 80 },
-    { id: 'worldRoutinely', dir: 1, sweep: 60 },
+    //dir -1: Routinely di posisi bekas dunia Post Now. dengan dir 1 lorong berbalik dan menembus dunia Awak (±40 m dari menaranya)
+    { id: 'worldRoutinely', dir: -1, sweep: 60 },
 ]
 
 //facing = arah sisi depan (+z lokal) dunia dalam derajat, diukur dari +z ke +x; dipakai sebagai rotation.y grup dunia
@@ -114,7 +114,10 @@ function build() {
         keys.push({ seg: s.id, t: 0.965, pos: k2, look: aim(k2, 4.5) })
         keys.push({ seg: s.id, t: 1, pos: dep, look: aim(dep, 8) })
 
-        worlds.push({ id: s.id, center: c.clone(), dir: s.dir, infoPos: info0, infoLook, facing: theta0 - START_THETA * s.dir })
+        //sisi +x lokal (tempat layar fasad) selalu menghadap kamera saat info, apa pun arah orbitnya
+        //dir 1: sama persis dengan rumus lama (theta0 - START_THETA). dir -1: kamera melihat sisi +x, bukan sisi belakang layar
+        const facing = thInfo - (s.sweep + INFO.extra + START_THETA)
+        worlds.push({ id: s.id, center: c.clone(), dir: s.dir, infoPos: info0, infoLook, facing })
         psi = heading(dir)
         prevEnd = dep
         prevInfo = info1
@@ -183,7 +186,7 @@ const built = build()
 export const INSIDE_KEYS: readonly Key[] = built.keys
 export const WORLD_LAYOUT: readonly WorldLayout[] = built.worlds
 export const EXIT_GATE = built.exitGate
-//rute lorong (titik tiap 1 m), dari akhir dunia ketiga sampai gerbang keluar
+//rute lorong (titik tiap 1 m), dari akhir dunia terakhir sampai gerbang keluar
 export const TUNNEL_ROUTE: readonly Vector3[] = built.route
 
 export function worldLayout(id: WorldId): WorldLayout {

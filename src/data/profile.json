@@ -116,7 +116,7 @@
                 "label": "Database",
                 "items": [
                     "PostgreSQL (Docker & Neon)",
-                    "SQLite (Cloudflare Durable Object)"
+                    "SQLite"
                 ]
             },
             {
@@ -124,7 +124,7 @@
                 "label": "Deploy / cloud",
                 "items": [
                     "Vercel",
-                    "GitHub Pages + GitHub Actions",
+                    "GitHub Actions",
                     "Cloudflare Workers",
                     "Docker"
                 ]
@@ -138,9 +138,7 @@
                     "Gemini API",
                     "Telegram Bot API",
                     "Google Calendar API",
-                    "login OAuth (YouTube/TikTok/Instagram/Facebook)",
-                    "Bird (WhatsApp)",
-                    "server MCP"
+                    "Bird (WhatsApp)"
                 ]
             },
             {
@@ -226,74 +224,12 @@
             "facade": [
                 {
                     "src": "textures/facade/awak-1.jpg",
-                    "alt": "Ilustrasi tata letak layar kasir Awak Punyo: menu per kategori, keranjang dengan PB1 10 persen, tombol bayar Tunai dan QRIS. Ini ilustrasi, bukan tangkapan layar.",
-                    "kind": "illustration"
-                },
-                {
-                    "src": "textures/facade/awak-2.jpg",
-                    "alt": "Ilustrasi tata letak dashboard pemilik Awak Punyo: kartu ringkasan hari ini dan daftar transaksi terakhir. Ini ilustrasi, bukan tangkapan layar.",
-                    "kind": "illustration"
-                }
-            ]
-        },
-        "worldPostNow": {
-            "title": "Post Now",
-            "description": "Penjadwal & posting media sosial",
-            "period": "Des 2026",
-            "context": null,
-            "problem": "Mengunggah konten yang sama ke banyak media sosial harus dilakukan satu per satu, dan alat penjadwal populer umumnya berbayar.",
-            "solution": "Tulis sekali, kirim ke banyak akun.",
-            "solutionPoints": [
-                "Ada validasi per platform, penjadwalan, kalender konten, analitik, dan inbox.",
-                "Server opsional di Cloudflare Workers menjalankan jadwal tiap menit walau browser ditutup.",
-                "Endpoint MCP memungkinkan AI (misalnya Claude) membuat dan menjadwalkan post."
-            ],
-            "result": "Sudah online. Posting sungguhan ke Bluesky, Mastodon, Telegram, dan Discord. Login resmi YouTube, TikTok, Instagram, dan Facebook sudah dibuat (belum diuji dengan kunci aplikasi asli).",
-            "tech": [
-                "React",
-                "TypeScript",
-                "Vite",
-                "Tailwind CSS 4",
-                "Zustand",
-                "Cloudflare Workers + Durable Objects",
-                "GitHub Actions"
-            ],
-            "links": {
-                "demo": "https://alwahibiwafi07-ship-it.github.io/post-now/",
-                "github": "https://github.com/alwahibiwafi07-ship-it/post-now"
-            },
-            "live": true,
-            "layers": {
-                "ui": {
-                    "text": "layar tulis post, kalender konten, analitik, inbox",
-                    "detail": null
-                },
-                "database": {
-                    "text": "SQLite di Cloudflare Durable Objects + simpanan browser (Zustand persist)",
-                    "detail": null
-                },
-                "backend": {
-                    "text": "Cloudflare Workers (jadwal tiap menit), endpoint MCP, API Bluesky/Mastodon/Telegram/Discord",
-                    "detail": null
-                },
-                "frontend": {
-                    "text": "React, Vite, TypeScript, Tailwind 4, Zustand",
-                    "detail": null
-                },
-                "deploy": {
-                    "text": "GitHub Pages + GitHub Actions, server di Cloudflare Workers",
-                    "detail": null
-                }
-            },
-            "facade": [
-                {
-                    "src": "textures/facade/postnow-1.jpg",
-                    "alt": "Tangkapan layar halaman Kalender konten di aplikasi Post Now (data demo).",
+                    "alt": "Tangkapan layar kasir Awak Punyo: menu per kategori, pesanan makan di tempat dengan PB1 10 persen dan total tagihan (data contoh).",
                     "kind": "screenshot"
                 },
                 {
-                    "src": "textures/facade/postnow-2.jpg",
-                    "alt": "Tangkapan layar halaman Analitik di aplikasi Post Now (data demo).",
+                    "src": "textures/facade/awak-2.jpg",
+                    "alt": "Tangkapan layar dashboard pemilik Awak Punyo: omzet hari ini, menu yang habis, menu terlaris, dan transaksi terbaru (data contoh).",
                     "kind": "screenshot"
                 }
             ]
@@ -352,7 +288,7 @@
                 },
                 {
                     "src": "textures/facade/routinely-2.jpg",
-                    "alt": "Tangkapan layar halaman depan Routinely: cara kerja, harga, dan keamanan data.",
+                    "alt": "Tiga tangkapan layar aplikasi Routinely: AI membuat draf jadwal dari kalimat \"bayar kos tanggal 1 jam 4 sore\", jadwal tersimpan ke Google Calendar, lalu tampil di kalender.",
                     "kind": "screenshot"
                 }
             ]
@@ -361,7 +297,7 @@
     "botWa": {
         "title": "Bot WhatsApp terintegrasi AI",
         "description": null,
-        "period": null,
+        "period": "Des 2026",
         "context": null,
         "problem": "Membalas chat WhatsApp satu per satu memakan waktu, misalnya untuk layanan pelanggan toko.",
         "solution": "Server menerima pesan WhatsApp lewat webhook Bird, bertanya ke Claude, lalu mengirim balasannya.",
@@ -422,7 +358,7 @@
             "kind": "bootcamp",
             "name": "Bootcamp Fullstack Developer",
             "org": "Dumbways Indonesia",
-            "place": null,
+            "place": "Sawangan, Depok, Jawa Barat",
             "period": "Mulai 21 September 2026, selama 2 bulan",
             "detail": "Batch 69, lulus. Dilanjutkan magang di tempat yang sama.",
             "short": "Bootcamp Dumbways"
@@ -461,8 +397,8 @@
     "selfTaught": "Sebelum bootcamp: belajar pemrograman secara otodidak.",
     "certificates": [
         {
-            "title": "Sertifikat Bootcamp Dumbways",
-            "file": null
+            "title": "Sertifikat Kelulusan Bootcamp Fullstack Developer Dumbways (Batch 69)",
+            "file": "sertifikat-bootcamp-dumbways.jpg"
         }
     ],
     "origin": {
@@ -615,7 +551,6 @@
             "stops": {
                 "hero": "Kamar",
                 "worldAwak": "Awak Punyo",
-                "worldPostNow": "Post Now",
                 "worldRoutinely": "Routinely",
                 "tunnel": "Skill",
                 "about": "Tentang",

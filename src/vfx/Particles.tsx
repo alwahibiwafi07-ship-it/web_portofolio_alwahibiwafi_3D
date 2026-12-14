@@ -98,18 +98,16 @@ export default function Particles({ preset, count, opacity = 1, colorA, colorB, 
     return <primitive object={sys.pts} />
 }
 
-//empat sistem sekaligus, opasitasnya mengikuti suasana (debu senja, bit neon, serbuk sari, bit lorong)
+//sistem partikel sekaligus, opasitasnya mengikuti suasana (debu & kunang-kunang senja, serbuk sari, bit lorong)
 //pasang di dalam grup 'inside'
 export function MoodParticles() {
     const dust = useMemo(() => () => moodWeight('worldAwak'), [])
-    const data = useMemo(() => () => moodWeight('worldPostNow'), [])
     const pollen = useMemo(() => () => moodWeight('worldRoutinely'), [])
     const tunnel = useMemo(() => () => moodWeight('tunnel') * 0.8, [])
     return (
         <>
             <Particles preset="dust" opacity={dust} />
             <Particles preset="firefly" opacity={dust} colorA="#ffcf7a" colorB="#ff9a5a" count={90} />
-            <Particles preset="data" opacity={data} />
             <Particles preset="pollen" opacity={pollen} />
             <Particles preset="data" opacity={tunnel} colorA="#7dd3fc" colorB="#a78bfa" count={380} />
         </>

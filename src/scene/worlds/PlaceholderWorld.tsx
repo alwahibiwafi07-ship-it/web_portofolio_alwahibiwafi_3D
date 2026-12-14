@@ -22,7 +22,7 @@ import {
     type BufferGeometry,
 } from 'three'
 import { journey, layerRange, LAYERS, localProgress, type LayerId, type WorldId } from '../journey'
-import { worldLayout } from '../../camera/inside'
+import { WORLD_LAYOUT, worldLayout } from '../../camera/inside'
 import { markMounted, rig } from '../../camera/rig'
 import { THEMES } from '../themes'
 import { disposeTree, distToPath, groundMaterial, rng, seedOf } from './shared'
@@ -185,6 +185,8 @@ export function buildSilhouettes(id: WorldId, center: Vector3, terrain: Terrain,
         const x = center.x + Math.sin(th) * rad
         const z = center.z + Math.cos(th) * rad
         if (distToPath(x, z) < 75) continue
+        //jangan berdiri di area dunia lain (jarak antar pusat dunia hanya ±240 m)
+        if (WORLD_LAYOUT.some((w) => w.id !== id && Math.hypot(x - w.center.x, z - w.center.z) < 150)) continue
         const w = terrain === 'city' ? 10 + r() * 14 : terrain === 'hills' ? 30 + r() * 35 : 25 + r() * 30
         const h = terrain === 'city' ? 20 + r() * 55 : terrain === 'hills' ? 18 + r() * 26 : 9 + r() * 14
         q.setFromAxisAngle(new Vector3(0, 1, 0), r() * Math.PI)

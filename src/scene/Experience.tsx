@@ -17,13 +17,11 @@ import { LAZY_IDS, wantMounted, type LazyId } from './lazy'
 //tiap isi dalam layar jadi chunk sendiri
 const LOADERS: Record<LazyId, () => Promise<{ default: ComponentType }>> = {
     worldAwak: () => import('./worlds/WorldAwak'),
-    worldPostNow: () => import('./worlds/WorldPostNow'),
     worldRoutinely: () => import('./worlds/WorldRoutinely'),
     tunnel: () => import('./Tunnel'),
 }
 const PARTS = {
     worldAwak: lazy(LOADERS.worldAwak),
-    worldPostNow: lazy(LOADERS.worldPostNow),
     worldRoutinely: lazy(LOADERS.worldRoutinely),
     tunnel: lazy(LOADERS.tunnel),
 } satisfies Record<LazyId, ComponentType>

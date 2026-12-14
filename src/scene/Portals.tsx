@@ -39,7 +39,7 @@ const RT_H = 360
 const BOX = 60
 const SUN_DIST = 110
 
-const FLASH: Partial<Record<SegmentId, string>> = { worldAwak: '#ffb36b', worldPostNow: '#ff5fe0', worldRoutinely: '#ffffff' }
+const FLASH: Partial<Record<SegmentId, string>> = { worldAwak: '#ffb36b', worldRoutinely: '#ffffff' }
 
 const smooth = (a: number, b: number, x: number) => {
     const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a)

@@ -8,7 +8,6 @@ export type SegmentId =
     | 'hero'
     | 'portalIn'
     | 'worldAwak'
-    | 'worldPostNow'
     | 'worldRoutinely'
     | 'tunnel'
     | 'portalOut'
@@ -29,7 +28,6 @@ export const SEGMENTS: readonly Segment[] = [
     { id: 'hero', vh: 150, space: 'room' },
     { id: 'portalIn', vh: 100, space: 'room' },
     { id: 'worldAwak', vh: 250, space: 'inside' },
-    { id: 'worldPostNow', vh: 250, space: 'inside' },
     { id: 'worldRoutinely', vh: 250, space: 'inside' },
     { id: 'tunnel', vh: 150, space: 'inside' },
     { id: 'portalOut', vh: 100, space: 'inside' },
@@ -71,8 +69,8 @@ export function segmentAt(progress: number): { segment: SegmentId; local: number
     return { segment: last.id, local: 1 }
 }
 
-//3 dunia proyek, urut sesuai perjalanan
-export const WORLDS = ['worldAwak', 'worldPostNow', 'worldRoutinely'] as const
+//2 dunia proyek, urut sesuai perjalanan (Post Now tidak dicantumkan, keputusan pengguna 14 Des 2026)
+export const WORLDS = ['worldAwak', 'worldRoutinely'] as const
 export type WorldId = (typeof WORLDS)[number]
 
 export function isWorld(id: SegmentId): id is WorldId {

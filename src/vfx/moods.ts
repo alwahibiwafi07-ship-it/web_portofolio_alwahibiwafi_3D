@@ -39,8 +39,6 @@ const DEFS: Record<MoodKey, MoodDef> = {
     gate: { fog: '#101c38', fogNear: 60, fogFar: 330, zenith: '#070d22', horizon: '#16254a', ground: '#0c1428', sunColor: '#a9c1ff', sunSize: 0.02, glow: 0.3, stars: 0.6, cloud: 0, cloudColor: '#1b2a4a', hemiSky: '#7d93c9', hemiGround: '#1a2238', hemiI: 0.9, lightColor: '#a9c1ff', lightI: 0.8, lightDir: [0.3, 0.7, 0.5], exposure: 1, bloom: 0.6, vignette: 0.55 },
     //senja hangat merah-emas, matahari rendah dari belakang-kiri
     worldAwak: { fog: '#8a3f2a', fogNear: 90, fogFar: 620, zenith: '#2a1633', horizon: '#9a4630', ground: '#3b1a12', sunColor: '#ffcf8a', sunSize: 0.045, glow: 1, stars: 0.12, cloud: 0.65, cloudColor: '#ff9a6a', hemiSky: '#ffb38a', hemiGround: '#3a1a12', hemiI: 1.05, lightColor: '#ffb36b', lightI: 2.5, lightDir: [-0.62, 0.26, 0.74], exposure: 1, bloom: 0.55, vignette: 0.55 },
-    //malam ungu neon, bulan magenta, bintang
-    worldPostNow: { fog: '#24134f', fogNear: 80, fogFar: 560, zenith: '#080418', horizon: '#341b6a', ground: '#0e0820', sunColor: '#ff5fe0', sunSize: 0.032, glow: 0.55, stars: 1, cloud: 0.25, cloudColor: '#5b3fa8', hemiSky: '#9b87ff', hemiGround: '#140b28', hemiI: 0.9, lightColor: '#b79cff', lightI: 1.3, lightDir: [0.35, 0.55, -0.62], exposure: 1, bloom: 0.95, vignette: 0.6 },
     //pagi pastel: peach ke biru muda
     worldRoutinely: { fog: '#e6d5cb', fogNear: 120, fogFar: 760, zenith: '#86bff0', horizon: '#ffd6b8', ground: '#cfd9e4', sunColor: '#fff3d6', sunSize: 0.05, glow: 0.7, stars: 0, cloud: 0.75, cloudColor: '#ffffff', hemiSky: '#ffffff', hemiGround: '#b9cbb4', hemiI: 1.2, lightColor: '#fff1d6', lightI: 2, lightDir: [0.5, 0.52, 0.45], exposure: 1.05, bloom: 0.25, vignette: 0.3 },
     //lorong skill: gelap, aksen bercahaya (dari benda emissive + bloom)
@@ -97,8 +95,6 @@ export function createMoodState(): MoodState {
 const STOPS: readonly [number, MoodKey][] = [
     [gp('worldAwak', 0), 'worldAwak'],
     [gp('worldAwak', 0.9), 'worldAwak'],
-    [gp('worldPostNow', 0.08), 'worldPostNow'],
-    [gp('worldPostNow', 0.9), 'worldPostNow'],
     [gp('worldRoutinely', 0.08), 'worldRoutinely'],
     [gp('worldRoutinely', 0.9), 'worldRoutinely'],
     [gp('tunnel', 0.12), 'tunnel'],
