@@ -1,7 +1,7 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type IUniform } from 'three'
 import { rng } from '../../engine/geom'
 import { patch, patchShadow, type Slots } from '../../fx/patch'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, GLSL_JENDELA, shared } from '../../fx/uniforms'
 
 //pemandangan dari jendela lantai tiga: atap rumah, menara jauh, tiang & kabel, ranting yang bergoyang
 //uFajar 0 = malam (jendela menyala), 1 = matahari terbit
@@ -51,7 +51,7 @@ void main() {
         }
     }
     const kotak = (x: number, y: number, z: number, w: number, h: number, d: number, putar: number, warna: Color, atap: Color | null, jenis: number) => {
-        const c = Math.cos(putar), s = Math.sin(putar), k = r(), W = w / 2, E = d / 2
+        const c = Math.cos(putar), s = Math.sin(putar), k = Math.floor(r() * 1000), W = w / 2, E = d / 2 //k bulat supaya jendelanya tidak berkedip
         const T = (a: number, b: number, e: number) => [x + a * c + e * s, y + b, z - a * s + e * c], V = (a: number, b: number, e: number) => [a * c + e * s, b, -a * s + e * c]
         const sisi = [[-W, E, W, E, 0, 1, w], [W, E, W, -E, 1, 0, d], [W, -E, -W, -E, 0, -1, w], [-W, -E, -W, E, -1, 0, d]]
         for (const [a, b, e, f, m, n, l] of sisi) quad([T(a, 0, b), T(e, 0, f), T(e, h, f), T(a, h, b)], V(m, 0, n), warna, [[0, 0], [l, 0], [l, h], [0, h]], jenis, k)
@@ -103,6 +103,7 @@ attribute vec3 color; attribute vec4 data; varying vec3 vC; varying vec3 vN; var
 void main() { vC = color; vN = normal; vD = data; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
+${GLSL_JENDELA}
 uniform float uFajar; varying vec3 vC; varying vec3 vN; varying vec4 vD; varying vec3 vW;
 void main() {
     vec3 N = normalize(vN), rd = normalize(vW - cameraPosition), al = vC, em = vec3(0.);
@@ -114,9 +115,9 @@ void main() {
     }
     bool menara = vD.z > 2.5;
     if (vD.z < .5 || menara) {
-        vec2 q = vD.xy / (menara ? vec2(3.4, 3.2) : vec2(2.3, 3.)), id = floor(q), f = fract(q);
-        float j = step(.24, f.x) * step(f.x, .76) * step(.3, f.y) * step(f.y, .78);
-        float n = hash12(id + vD.w * 91.), m = hash12(id * 3.1 + vD.w * 17.);
+        vec2 q = vD.xy / (menara ? vec2(3.4, 3.2) : vec2(2.3, 3.)), id = floor(q);
+        float j = jendela(q, vec2(.24, .3), vec2(.76, .78)), k = floor(vD.w + .5);
+        float n = hash12(id + k * .37), m = hash12(id * 3.1 + k * .71);
         al = mix(al, vec3(.05, .06, .075), j);
         vec3 w = mix(vec3(1.7, .92, .38), vec3(.9, 1.05, 1.3), step(.78, m));
         em = w * j * step(menara ? .55 : .5, n) * mix(1.7, .12, uFajar) * (.5 + .9 * m);

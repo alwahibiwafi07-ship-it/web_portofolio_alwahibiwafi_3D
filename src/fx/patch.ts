@@ -1,4 +1,4 @@
-import { DoubleSide, MeshDepthMaterial, type IUniform, type Material, type Mesh, type WebGLProgramParametersWithUniforms } from 'three'
+import { DoubleSide, MeshDepthMaterial, ShaderChunk, type IUniform, type Material, type Mesh, type WebGLProgramParametersWithUniforms } from 'three'
 import { GLSL_COMMON, shared } from './uniforms'
 
 //menyisipkan potongan glsl ke material bawaan three (tetap dapat cahaya, bayangan, dan pantulan pbr)
@@ -29,6 +29,9 @@ wp4 = instanceMatrix * wp4;
 vWPos = (modelMatrix * wp4).xyz;
 `
 
+//warna per titik dijepit: di segitiga yang sangat tipis nilainya bisa meleset jauh dan jadi kilatan putih
+const WARNA = ShaderChunk.color_fragment.replaceAll('vColor', 'clamp(vColor, 0., 2.)')
+
 const put = (src: string, chunk: string, add: string, before = false) => {
     const tag = `#include <${chunk}>`
     if (!src.includes(tag)) return src
@@ -52,7 +55,7 @@ function inject(sh: WebGLProgramParametersWithUniforms, s: Slots) {
     if (s.fEmissive) f = put(f, 'emissivemap_fragment', s.fEmissive)
     if (s.fLight) f = put(f, 'aomap_fragment', s.fLight)
     const end = (s.fEnd ?? '') + (s.fog === false ? '' : '\ngl_FragColor.rgb = applyFog(gl_FragColor.rgb, cameraPosition, vWPos);\n')
-    f = put(f, 'opaque_fragment', end)
+    f = put(f, 'opaque_fragment', end).replace('#include <color_fragment>', WARNA)
     sh.fragmentShader = s.fEdit ? s.fEdit(f) : f
 }
 

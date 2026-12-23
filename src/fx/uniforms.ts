@@ -99,6 +99,15 @@ vec3 applyFog(vec3 col, vec3 cam, vec3 wp) {
 }
 `
 
+//jendela rumah di kejauhan: kotak a..b dengan tepi halus selebar piksel, supaya tidak bergerigi (khusus fragment)
+export const GLSL_JENDELA = /* glsl */ `
+float jendela(vec2 q, vec2 a, vec2 b) {
+    vec2 f = fract(q), w = min(fwidth(q) * .7, .2);
+    vec2 j = smoothstep(a - w, a + w, f) * smoothstep(b + w, b - w, f);
+    return j.x * j.y;
+}
+`
+
 //semua nilai bersama untuk ditempel ke material
 export const shared = () => ({
     uTime: U.uTime,

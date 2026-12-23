@@ -182,7 +182,9 @@ export class Valley extends StageSet {
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         this.house.set(v)
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
-        this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), clamp((f.t - I.start - 0.1) / (I.end - I.start - 0.12)) * 3)
+        //proyektor diredupkan selama layarnya lewat di belakang tulisan, lalu menyala begitu kamera sampai di depannya
+        const nyala = 1 - 0.88 * smooth(4.2, 4.8, v) * (1 - smooth(I.start + 0.05, I.start + 0.085, f.t))
+        this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), clamp((f.t - I.start - 0.1) / (I.end - I.start - 0.12)) * 3, nyala)
         this.look.fade = smooth(0.925, 0.995, f.t)
         //senja turun sedikit demi sedikit sejak lampu menyala, terang lagi saat kamera naik ke awan
         this.petang((0.3 * smooth(4, 5, v) + 0.7 * smooth(I.start, I.start + 0.1, f.t)) * (1 - smooth(0.88, 0.96, f.t)))

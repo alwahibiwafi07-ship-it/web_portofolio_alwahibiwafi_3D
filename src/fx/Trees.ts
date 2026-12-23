@@ -25,14 +25,15 @@ transformed.y += kibar * .05 * sin(uTime * 5.3 + position.x * 5. + position.z * 
         vEnd: /* glsl */ `vData = data; vKulit = uv * 32.;`,
         fHead: /* glsl */ `uniform sampler2D tKulit; varying vec4 vData; varying vec2 vKulit;`,
         fColor: /* glsl */ `
-float daun = smoothstep(.6, .9, vData.a);
+vec4 dt = clamp(vData, 0., 1.);
+float daun = smoothstep(.6, .9, dt.a);
 {
     vec3 muda = vec3(.115, .165, .03), tuaD = vec3(.04, .075, .017), kering = vec3(.23, .15, .065);
-    vec3 a = mix(tuaD, muda, vData.b);
-    a = mix(a, kering, smoothstep(.72, .95, vData.b));
-    vec3 k = vData.a > .2 && vData.a < .6 ? vec3(.12, .13, .05) * (.7 + .5 * vnoise(vKulit * vec2(9., 2.))) : texture2D(tKulit, vKulit * vec2(1., 1.)).rgb * vec3(.8, .75, .68);
+    vec3 a = mix(tuaD, muda, dt.b);
+    a = mix(a, kering, smoothstep(.72, .95, dt.b));
+    vec3 k = dt.a > .2 && dt.a < .6 ? vec3(.12, .13, .05) * (.7 + .5 * vnoise(vKulit * vec2(9., 2.))) : texture2D(tKulit, vKulit * vec2(1., 1.)).rgb * vec3(.8, .75, .68);
     diffuseColor.rgb = mix(k, a, daun);
-    diffuseColor.rgb *= vData.r;
+    diffuseColor.rgb *= dt.r;
 }`,
         fRough: /* glsl */ `roughnessFactor = mix(.95, .55, daun);`,
         fLight: /* glsl */ `

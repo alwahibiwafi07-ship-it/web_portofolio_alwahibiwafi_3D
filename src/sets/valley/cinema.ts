@@ -240,20 +240,25 @@ void main() {
     const sinar = new Mesh(
         bg,
         new ShaderMaterial({
-            uniforms: { ...shared(), uTerang: u.uTerang },
+            uniforms: { ...shared(), uTerang: u.uTerang, uPoros: { value: new Vector3(0, 0, 0.05).sub(P).normalize() } },
             transparent: true,
             depthWrite: false,
             side: DoubleSide,
             blending: AdditiveBlending,
-            vertexShader: /* glsl */ `attribute float jarak; varying float vJ; varying vec3 vW; varying vec3 vN; void main() { vJ = jarak; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+            vertexShader: /* glsl */ `attribute float jarak; uniform vec3 uPoros; varying float vJ; varying vec3 vW; varying vec3 vN; varying vec3 vP; void main() { vJ = jarak; vN = mat3(modelMatrix) * normal; vP = mat3(modelMatrix) * uPoros; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
-uniform float uTerang; varying float vJ; varying vec3 vW; varying vec3 vN;
+uniform float uTerang; varying float vJ; varying vec3 vW; varying vec3 vN; varying vec3 vP;
 void main() {
     float debu = .6 + .8 * fbm3(vec2(vW.x + vW.z * .6, vW.y) * 1.3 + uTime * vec2(.12, .05));
     //memudar ke pinggir kerucut, jadi tidak ada garis tepi yang tajam
-    float pinggir = abs(dot(normalize(vN), normalize(cameraPosition - vW)));
-    float a = exp(-vJ * 7.) * .42 * smoothstep(.8, .3, vJ) * pinggir * pinggir;
+    vec3 V = normalize(cameraPosition - vW);
+    float pinggir = abs(dot(normalize(vN), V));
+    //dari belakang proyektor cahayanya hampir tidak terlihat, dari samping paling jelas
+    float samping = smoothstep(.02, .4, 1. - abs(dot(vP, V)));
+    //dijepit 0..1: di ujung lensa segitiganya sangat tipis, nilainya bisa meleset jauh dan jadi kilatan putih
+    float j = clamp(vJ, 0., 1.);
+    float a = exp(-j * 7.) * .42 * smoothstep(.8, .3, j) * pinggir * pinggir * samping;
     gl_FragColor = vec4(vec3(.72, .85, 1.) * a * debu * uTerang * .5, 1.);
 }`,
         }),
@@ -264,15 +269,15 @@ void main() {
 
     return {
         group: g,
-        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide 0..3 gambar ke berapa
-        set(draw: number, real: number, slide: number) {
+        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide 0..3 gambar ke berapa, nyala = terang proyektor
+        set(draw: number, real: number, slide: number, nyala: number) {
             u.uTarik.value = draw
             u.uNyata.value = real
             const i = Math.min(slides.length - 2, Math.floor(slide)), f = slide - i
             u.tA.value = slides[i] as Texture
             u.tB.value = slides[i + 1] as Texture
             u.uGanti.value = Math.min(1, Math.max(0, (f - 0.72) / 0.28))
-            u.uTerang.value = 0.95 * Math.min(1, draw * 6)
+            u.uTerang.value = 0.95 * Math.min(1, draw * 6) * nyala
         },
     }
 }

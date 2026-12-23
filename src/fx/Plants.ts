@@ -100,15 +100,17 @@ ${GLSL_COMMON}
 uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uDry;
 varying vec3 vW; varying float vH; varying float vR; varying vec3 vN;
 void main() {
-    vec3 a = mix(uRoot, uTip, vH);
-    a = mix(a, uDry, smoothstep(.72, 1., vR) * (.35 + .5 * vH));
+    //dijepit: di tepi bilah yang setipis rambut nilainya bisa meleset jauh, lalu jadi kilatan putih
+    float h = clamp(vH, 0., 1.);
+    vec3 a = mix(uRoot, uTip, h);
+    a = mix(a, uDry, smoothstep(.72, 1., vR) * (.35 + .5 * h));
     a *= .8 + .4 * fbm3(vW.xz * .35);
     vec3 rd = normalize(vW - cameraPosition);
     vec3 N = normalize(vN);
     float nl = dot(N, uSunDir) * .5 + .5;
     //cahaya menembus bilah saat matahari ada di belakangnya
-    float tembus = pow(max(dot(rd, uSunDir), 0.), 4.) * vH;
-    float ao = mix(.22, 1., vH);
+    float tembus = pow(max(dot(rd, uSunDir), 0.), 4.) * h;
+    float ao = mix(.22, 1., h);
     vec3 c = a * (mix(uAmbDn, uAmbUp, .55 + .45 * N.y) + uSunCol * (nl * nl * .5 + tembus * 1.6)) * ao;
     c = applyFog(c, cameraPosition, vW);
     gl_FragColor = vec4(c, 1.);

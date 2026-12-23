@@ -232,6 +232,16 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 
 const v = new Vector3()
 
+//satu titik yang terlalu terang tidak boleh melebar menjadi kilatan di efek buram & pendar
+function jinakkan(...m: ShaderMaterial[]) {
+    for (const x of m) {
+        const f = x.fragmentShader.replace(/texture2D\(inputBuffer,\s*(vUv|uv)\)/g, 'clamp(texture2D(inputBuffer,$1),0.,64.)')
+        if (f === x.fragmentShader) console.warn('jinakkan: naskah efek berubah')
+        x.fragmentShader = f
+        x.needsUpdate = true
+    }
+}
+
 export class Post {
     readonly composer: EffectComposer
     gelap = [0, 0, 0]
@@ -259,12 +269,15 @@ export class Post {
             this.composer.addPass(this.ao)
         }
         this.bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, mipmapBlur: true, intensity: 0.6, luminanceThreshold: 1, luminanceSmoothing: 0.4, radius: 0.78, levels: quality.small ? 5 : 7 })
+        jinakkan(this.bloom.luminanceMaterial)
         //satu lintasan untuk semua efek akhir. ada dua susunan: dengan dan tanpa latar buram
         const last = quality.msaa ? [this.bloom, this.film] : [new SMAAEffect(), this.bloom, this.film]
         this.akhir = new EffectPass(camera, ...last)
         this.composer.addPass(this.akhir)
         if (quality.dof) {
             this.dof = new DepthOfFieldEffect(camera, { bokehScale: 3, resolutionScale: quality.tier === 'tinggi' ? 0.5 : 0.35 })
+            const { maskPass, bokehNearBasePass } = this.dof as unknown as Record<'maskPass' | 'bokehNearBasePass', { fullscreenMaterial: ShaderMaterial }>
+            jinakkan(maskPass.fullscreenMaterial, bokehNearBasePass.fullscreenMaterial)
             this.akhirBuram = new EffectPass(camera, this.dof, ...last)
             this.akhirBuram.renderToScreen = true
             this.composer.addPass(this.akhirBuram)

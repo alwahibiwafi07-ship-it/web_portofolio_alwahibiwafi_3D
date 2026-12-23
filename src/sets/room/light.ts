@@ -38,7 +38,8 @@ vec3 cahayaKamar(vec3 n, vec3 ng) {
     c = pow(texture2D(tL2, vLm).rgb, G) * ${data.peta[2].toFixed(4)};
     d = pow(texture2D(tL3, vLm).rgb, G) * ${data.peta[3].toFixed(4)};
 #else
-    a = vec3(vLampu.x); b = vec3(vLampu.y); c = vLampu.z * vec3(.66, .93, 1.75); d = vLampu.w * vec3(1.12, .96, .82);
+    vec4 q = clamp(vLampu, 0., 2.);
+    a = vec3(q.x); b = vec3(q.y); c = q.z * vec3(.66, .93, 1.75); d = q.w * vec3(1.12, .96, .82);
 #endif
     a *= uTint[0] * uKuat.x * lekuk(${v3(bx, by, bz)}, n, ng);
     b *= uTint[1] * uKuat.y * lekuk(${v3(sx, sy, sz)}, n, ng);

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial, type IUniform } from 'three'
 import { rng } from '../../engine/geom'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, GLSL_JENDELA, shared } from '../../fx/uniforms'
 import { landY, YARD } from './pave'
 
 //kota Bukittinggi di sekeliling bukit: rumah-rumah berjendela, sebagian beratap gonjong
@@ -18,7 +18,7 @@ export function createTown() {
         }
     }
     const rumah = (x: number, y: number, z: number, w: number, d: number, h: number, th: number, putar: number, gonjong: boolean) => {
-        const c = Math.cos(putar), s = Math.sin(putar), k = r()
+        const c = Math.cos(putar), s = Math.sin(putar), k = Math.floor(r() * 1000) //bilangan bulat supaya jendelanya tidak berkedip
         const T = (a: number, b: number, e: number) => [x + a * c + e * s, y + b, z - a * s + e * c]
         const V = (a: number, b: number, e: number) => [a * c + e * s, b, -a * s + e * c]
         const wd = dinding[Math.floor(r() * dinding.length)], wg = genting[Math.floor(r() * genting.length)]
@@ -69,18 +69,19 @@ attribute vec3 color; attribute vec4 data; varying vec3 vC; varying vec3 vN; var
 void main() { vC = color; vN = normal; vD = data; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
+${GLSL_JENDELA}
 uniform float uMalam; varying vec3 vC; varying vec3 vN; varying vec4 vD; varying vec3 vW;
 void main() {
     vec3 N = normalize(vN), rd = normalize(vW - cameraPosition);
     vec3 al = vC, em = vec3(0.);
     if (vD.z < .5) {
         //dinding: jendela berbaris per lantai, sebagian menyala
-        vec2 q = vD.xy / vec2(2.3, 3.1), id = floor(q), f = fract(q);
-        float j = step(.27, f.x) * step(f.x, .73) * step(.3, f.y) * step(f.y, .76) * step(0., vD.y);
-        float n = hash12(id + vD.w * 91.);
+        vec2 q = vD.xy / vec2(2.3, 3.1), id = floor(q);
+        float j = jendela(q, vec2(.27, .3), vec2(.73, .76)) * step(0., vD.y), k = floor(vD.w + .5);
+        float n = hash12(id + k * .37);
         al *= mix(.75, 1., smoothstep(-2., 4., vD.y)) * (.9 + .2 * vnoise(vD.xy * 1.7));
         al = mix(al, vec3(.05, .06, .075), j);
-        em = vec3(1.5, .82, .34) * j * step(.62, n) * uMalam * (.6 + .7 * hash12(id * 3.1 + vD.w * 17.));
+        em = vec3(1.5, .82, .34) * j * step(.62, n) * uMalam * (.6 + .7 * hash12(id * 3.1 + k * .71));
         em += j * mix(uFogA, uFogB, .3) * .12;
     } else if (vD.z < 1.5) {
         al *= .8 + .3 * vnoise(vW.xz * 3.) ;
