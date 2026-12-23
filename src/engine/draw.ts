@@ -27,3 +27,7 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
     ctx.arcTo(x, y, x + w, y, r)
     ctx.closePath()
 }
+
+//pena untuk kanvas tekstur, dikerjakan prosesor (willReadFrequently).
+//kalau lewat kartu grafis, Chrome menyusun shader-nya sendiri dulu dan film tersendat
+export const pena = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!

@@ -5,7 +5,7 @@ import type { Loader } from './assets'
 import { lens } from './lens'
 import { quality, reducedMotion } from './quality'
 import type { Frame, StageSet } from './StageSet'
-import { susun } from './susun'
+import { cicil, susun } from './susun'
 import { createPose } from './Track'
 
 //potongan film: progres halaman a..b memakai set ini, waktu jalur kamera t0..t1
@@ -123,10 +123,13 @@ export class Director {
         const { x, y } = U.uRes.value
         set.setSize(x, y)
         //shader disusun untuk kanvas antara (bukan layar), supaya tidak disusun ulang saat pertama tampil
-        this.gl.setRenderTarget(this.kecil)
-        const susun = this.gl.compileAsync(set.scene, this.camera)
-        this.gl.setRenderTarget(null)
-        await susun
+        if (pelan) await cicil(this.gl, set.scene, this.camera, this.kecil)
+        else {
+            this.gl.setRenderTarget(this.kecil)
+            const siap = susun(this.gl, () => this.gl.render(set.scene, this.camera))
+            this.gl.setRenderTarget(null)
+            await siap
+        }
         const seen = new Set<Texture>()
         set.scene.traverse((o) => {
             const m = (o as Mesh).material as (Material & Record<string, unknown>) | undefined
@@ -226,7 +229,7 @@ export class Director {
         //rata-rata tanpa 6 bingkai terlambat, supaya sendatan sesaat tidak ikut dihitung
         const rata = u.d.sort((a, b) => a - b).slice(0, 54).reduce((a, b) => a + b) / 54
         u.d.length = 0
-        const berat = rata > (this.busy ? 0.03 : 0.0215)
+        const berat = rata > (this.busy ? 0.03 : 0.0185) //di bawah ±55 gambar per detik
         if (u.lama) {
             const gagal = this.scale < u.skala ? berat && rata > u.lama * 0.94 : rata > u.lama * 1.1
             u.lama = 0

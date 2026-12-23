@@ -1,4 +1,5 @@
 import { CanvasTexture, Group, PointLight, SRGBColorSpace, Vector3, type Mesh } from 'three'
+import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { findMesh } from '../../engine/geom'
 import { quality } from '../../engine/quality'
@@ -9,7 +10,7 @@ function signTexture() {
     const c = document.createElement('canvas')
     c.width = 1024
     c.height = 214
-    const x = c.getContext('2d')!
+    const x = pena(c)
     x.fillStyle = '#1d0f09'
     x.fillRect(0, 0, 1024, 214)
     for (let i = 0; i < 90; i++) {

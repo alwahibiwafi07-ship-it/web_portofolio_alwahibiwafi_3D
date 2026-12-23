@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace, Vector4 } from 'three'
 import { profile } from '../../data/profile'
-import { loadFonts, MONO, roundRect, SANS } from '../../engine/draw'
+import { loadFonts, MONO, pena, roundRect, SANS } from '../../engine/draw'
 
 export type Screen = { texture: CanvasTexture }
 
@@ -15,7 +15,7 @@ const canvas = (w: number, h: number) => {
     texture.colorSpace = SRGBColorSpace
     texture.flipY = false
     texture.anisotropy = 8
-    return { g: c.getContext('2d')!, texture }
+    return { g: pena(c), texture }
 }
 
 //layar monitor: editor kode. isinya diambil dari data asli di profile.json

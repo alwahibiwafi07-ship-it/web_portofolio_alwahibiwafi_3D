@@ -1,4 +1,5 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector3, type Texture } from 'three'
+import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { NO_MIRROR } from '../../fx/Mirror'
 import { patch } from '../../fx/patch'
@@ -9,7 +10,7 @@ function wireframe() {
     const c = document.createElement('canvas')
     c.width = 1440
     c.height = 900
-    const x = c.getContext('2d')!
+    const x = pena(c)
     x.fillStyle = '#071a3a'
     x.fillRect(0, 0, 1440, 900)
     x.strokeStyle = 'rgba(120,170,255,.12)'

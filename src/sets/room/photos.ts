@@ -1,6 +1,6 @@
 import { BufferAttribute, CanvasTexture, SRGBColorSpace, type BufferGeometry } from 'three'
 import { profile } from '../../data/profile'
-import { loadFonts, SANS } from '../../engine/draw'
+import { loadFonts, pena, SANS } from '../../engine/draw'
 import data from './data.json'
 
 //semua foto di dinding digabung jadi satu gambar: sertifikat, foto profil, 5 polaroid + tulisannya
@@ -22,7 +22,7 @@ export async function createPhotos(): Promise<CanvasTexture> {
     const c = document.createElement('canvas')
     c.width = W
     c.height = H
-    const g = c.getContext('2d')!
+    const g = pena(c)
     g.fillStyle = '#f1efe8'
     g.fillRect(0, 0, W, H)
     const muat = (n: string) => fetch(BASE + n + '.webp').then((r) => r.blob()).then(createImageBitmap)

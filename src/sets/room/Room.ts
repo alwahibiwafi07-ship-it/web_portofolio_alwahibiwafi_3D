@@ -472,7 +472,7 @@ void main() {
     //gambar dunia di balik monitor ke tekstur, dari sudut yang nanti dipakai kamera setelah menembus layar
     private intip(f: Frame) {
         const w = this.world
-        if (!w?.ready) return false
+        if (!w?.warm) return false
         const { x, y } = U.uRes.value
         if (!this.rt) {
             const maks = quality.small ? 1280 : 2048
@@ -496,7 +496,7 @@ void main() {
         const dunia = ada ? smooth(0.66, 0.88, f.t) : 0
         if (f.t < 0.5) {
             //dunia di balik layar digambar sekali begitu siap, supaya tidak tersendat saat jendelanya terbuka
-            if (malam && !this.rt && this.world?.warm) this.intip(f)
+            if (malam && !this.rt) this.intip(f)
             this.segar = false
         }
         this.suasana(f.t, dunia)

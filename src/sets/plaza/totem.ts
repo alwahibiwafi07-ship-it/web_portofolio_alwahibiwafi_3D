@@ -1,4 +1,5 @@
 import { CanvasTexture, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, type Texture } from 'three'
+import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { patch } from '../../fx/patch'
 import { GLSL_COMMON, shared } from '../../fx/uniforms'
@@ -8,7 +9,7 @@ function wireframe(k: number) {
     const c = document.createElement('canvas')
     c.width = 1040
     c.height = 1940
-    const x = c.getContext('2d')!
+    const x = pena(c)
     x.scale(2, 2)
     x.fillStyle = '#061736'
     x.fillRect(0, 0, 520, 970)

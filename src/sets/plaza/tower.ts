@@ -1,4 +1,5 @@
 import { CanvasTexture, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, PointLight, Shape, SRGBColorSpace, Vector3 } from 'three'
+import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { findMesh } from '../../engine/geom'
 import { createBlueprint, createBuildUniforms, pieceMaterial, pieceMesh } from '../../fx/Build'
@@ -12,7 +13,7 @@ const YJ = 20.72, ZJ = 2.5 //pusat muka jam
 function clockTexture() {
     const S = 1024, c = document.createElement('canvas')
     c.width = c.height = S
-    const x = c.getContext('2d')!
+    const x = pena(c)
     const g = x.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S / 2)
     g.addColorStop(0, '#f6f3e8')
     g.addColorStop(0.75, '#eceee4')

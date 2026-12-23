@@ -318,10 +318,10 @@ export class Post {
         this.composer.render(dt)
     }
 
-    //semua lintasan dijalankan sekali, dengan dan tanpa latar buram (untuk susun(), supaya shader-nya siap)
+    //semua lintasan dijalankan sekali: berkas cahaya, dengan dan tanpa latar buram (untuk susun(), supaya shader-nya siap)
     coba() {
-        const s = new Scene(), l = createLook()
-        for (const bokeh of [0, 1]) this.render(s, l, new Vector3(0, 0, -1), 10, bokeh, 0)
+        const s = new Scene(), l = createLook({ rays: 1 }), arah = this.camera.getWorldDirection(new Vector3())
+        for (const bokeh of [0, 1]) this.render(s, l, arah, 10, bokeh, 0)
     }
 
     dispose() {

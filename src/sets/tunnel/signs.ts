@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { pena } from '../../engine/draw'
 
 //papan cahaya satu kelompok skill: judul besar dan daftar isinya (semua dari data profil)
 export const SIGN = { w: 3, h: 1.8 }
@@ -6,7 +7,7 @@ export const SIGN = { w: 3, h: 1.8 }
 export function signTexture(judul: string, isi: string[]) {
     const c = document.createElement('canvas')
     const W = (c.width = 1280), H = (c.height = 768)
-    const x = c.getContext('2d')!
+    const x = pena(c)
     x.fillStyle = '#02050c'
     x.fillRect(0, 0, W, H)
     //garis cahaya di sisi kiri
