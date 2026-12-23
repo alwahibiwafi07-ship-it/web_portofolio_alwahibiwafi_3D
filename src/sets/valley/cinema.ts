@@ -267,16 +267,25 @@ void main() {
     sinar.renderOrder = 15
     g.add(sinar)
 
+    let kini = 0, tuju = 0, ganti = 1
     return {
         group: g,
-        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide 0..3 gambar ke berapa, nyala = terang proyektor
-        set(draw: number, real: number, slide: number, nyala: number) {
+        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide = gambar ke berapa, nyala = terang proyektor
+        set(draw: number, real: number, slide: number, nyala: number, dt: number) {
             u.uTarik.value = draw
             u.uNyata.value = real
-            const i = Math.min(slides.length - 2, Math.floor(slide)), f = slide - i
-            u.tA.value = slides[i] as Texture
-            u.tB.value = slides[i + 1] as Texture
-            u.uGanti.value = Math.min(1, Math.max(0, (f - 0.72) / 0.28))
+            //pergantian gambar berjalan sendiri (0,6 detik), jadi tidak berhenti di tengah saat gulir berhenti
+            ganti = Math.min(1, ganti + dt / 0.6)
+            if (ganti === 1) {
+                kini = tuju
+                if (slide !== kini) {
+                    tuju = slide
+                    ganti = dt === Infinity ? 1 : 0
+                }
+            }
+            u.tA.value = slides[kini] as Texture
+            u.tB.value = slides[tuju] as Texture
+            u.uGanti.value = ganti
             u.uTerang.value = 0.95 * Math.min(1, draw * 6) * nyala
         },
     }

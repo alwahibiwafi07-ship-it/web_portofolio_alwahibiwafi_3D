@@ -10,10 +10,18 @@
         <!-- samakan dengan seo.description di src/data/profile.json -->
         <meta
             name="description"
+            property="og:description"
             content="Portofolio Alwahibi Wafi, fullstack developer asal Solok, Sumatera Barat, kini tinggal di Depok. Membangun aplikasi web utuh, dari database sampai tampilan."
         />
+        <!-- pratinjau saat tautan dibagikan; alamat gambarnya (og.jpg) diisi vite.config.ts -->
+        <meta property="og:title" content="Alwahibi Wafi — Fullstack Developer" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="id_ID" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="theme-color" content="#060d1b" />
         <meta name="color-scheme" content="dark" />
+        <!-- isi kamar (berkas terbesar) mulai diunduh sejak awal, tanpa mendahului kode -->
+        <link rel="preload" href="/dunia/kamar.glb" as="fetch" crossorigin fetchpriority="low" />
         <!-- latar gelap sejak awal supaya tidak berkedip putih sebelum css & js termuat -->
         <style>
             html {
@@ -23,6 +31,17 @@
     </head>
     <body>
         <div id="root"></div>
+        <!-- JavaScript mati: dunia 3D tidak bisa jalan, arahkan ke versi biasa -->
+        <noscript>
+            <div style="max-width: 34rem; padding: 16vh 8vw; color: #eef3fb; font: 1.05rem/1.6 system-ui, sans-serif">
+                <h1 style="margin: 0 0 0.3em; font-size: 2.4rem; line-height: 1.1">Alwahibi Wafi</h1>
+                <p>Fullstack Developer. Saya membangun aplikasi web utuh, dari database sampai tampilan.</p>
+                <p>
+                    Dunia 3D di halaman ini butuh JavaScript. Isinya tetap bisa dibaca di
+                    <a style="color: #9db8ff" href="https://alwahibiwafi.vercel.app">versi biasa</a>.
+                </p>
+            </div>
+        </noscript>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 </html>

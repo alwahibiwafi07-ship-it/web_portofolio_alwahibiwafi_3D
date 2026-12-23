@@ -5,6 +5,7 @@ import type { Loader } from './assets'
 import { lens } from './lens'
 import { quality, reducedMotion } from './quality'
 import type { Frame, StageSet } from './StageSet'
+import { susun } from './susun'
 import { createPose } from './Track'
 
 //potongan film: progres halaman a..b memakai set ini, waktu jalur kamera t0..t1
@@ -36,6 +37,7 @@ export class Director {
     private busy = 0 //sedang menyiapkan adegan lain di latar
     private kecil = new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: quality.msaa })
     private size = { w: 1, h: 1 }
+    private efek: Promise<void> //shader efek lensa, disusun selagi berkas diunduh
     private off: (() => void)[] = []
     current: Cut | null = null
     t = 0 //waktu jalur kamera di set yang sedang tampil
@@ -62,6 +64,7 @@ export class Director {
         this.peek.layers.enable(1)
         this.post = new Post(this.gl, this.camera, new Scene())
         this.resize()
+        this.efek = susun(this.gl, () => this.post.coba())
 
         const move = (e: PointerEvent) => {
             if (e.pointerType === 'touch' || this.still) return
@@ -109,7 +112,7 @@ export class Director {
     async prepare(set: StageSet, l: Loader, pelan = false) {
         this.busy++
         try {
-            await set.load(l, this.gl)
+            await Promise.all([set.load(l, this.gl), this.efek])
             await this.siapkan(set, pelan)
         } finally {
             this.busy--
@@ -135,7 +138,7 @@ export class Director {
         for (const t of seen) {
             if (t.isRenderTargetTexture) continue
             this.gl.initTexture(t)
-            await new Promise((r) => setTimeout(r))
+            if (pelan) await new Promise((r) => setTimeout(r))
         }
         if (pelan) await this.hangatkan(set)
         set.warm = true
@@ -353,7 +356,10 @@ export class Director {
         this.gl.shadowMap.autoUpdate = semua || genap
         if (semua || !genap) set.mirror?.render(this.gl, set.scene, this.camera)
         const k = 1 - Math.exp(-dt * 3.2)
-        this.gelap.forEach((g, i) => (this.post.gelap[i] += (g - this.post.gelap[i]) * k))
+        this.gelap.forEach((g, i) => {
+            const lama = this.post.gelap[i]
+            this.post.gelap[i] = Math.abs(g - lama) < 0.003 ? g : lama + (g - lama) * k
+        })
         this.post.render(set.scene, set.look, set.mood.sunDir, this.pose.focus, this.pose.bokeh, dt)
     }
 

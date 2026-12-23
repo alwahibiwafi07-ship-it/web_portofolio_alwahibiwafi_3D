@@ -28,6 +28,7 @@ import { toFloat } from '../../engine/geom'
 import { lens } from '../../engine/lens'
 import { quality } from '../../engine/quality'
 import { StageSet, type Frame, type Look } from '../../engine/StageSet'
+import { susun } from '../../engine/susun'
 import { Track } from '../../engine/Track'
 import { EnvMix } from '../../fx/EnvMix'
 import { GLSL_COMMON, shared, U } from '../../fx/uniforms'
@@ -399,9 +400,14 @@ void main() {
     //kamar memotret dirinya sendiri (malam & fajar) untuk pantulan di kayu, logam, dan keramik
     private async potret(gl: WebGLRenderer) {
         const pm = new PMREMGenerator(gl), o = { size: quality.small ? 128 : 256, position: L.uProbe.value }
-        const ambil = () => pm.fromScene(this.scene, 0, 0.05, 1000, o) as WebGLCubeRenderTarget
+        const ambil = (s: Object3D = this.scene) => pm.fromScene(s as never, 0, 0.05, 1000, o) as WebGLCubeRenderTarget
         const kosong = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: '#000000' }))
-        this.scene.environment = (pm.fromScene(kosong as never, 0, 0.05, 1000, o) as WebGLCubeRenderTarget).texture
+        const gelap = () => (this.scene.environment = ambil(kosong).texture)
+        await susun(gl, () => {
+            gelap()
+            ambil()
+        })
+        gelap()
         const auto = gl.shadowMap.autoUpdate
         gl.shadowMap.autoUpdate = true
         this.suasana(0, 0)

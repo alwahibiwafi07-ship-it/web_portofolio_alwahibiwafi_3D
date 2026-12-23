@@ -28,7 +28,7 @@ import {
     type WebGLRenderer,
 } from 'three'
 import { quality, reducedMotion } from '../engine/quality'
-import type { Look } from '../engine/StageSet'
+import { createLook, type Look } from '../engine/StageSet'
 
 const VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`
 
@@ -316,6 +316,12 @@ export class Post {
         if (!this.diam) this.frame++
         this.film.apply(look, (this.frame % 97) * 0.731, this.gelap)
         this.composer.render(dt)
+    }
+
+    //semua lintasan dijalankan sekali, dengan dan tanpa latar buram (untuk susun(), supaya shader-nya siap)
+    coba() {
+        const s = new Scene(), l = createLook()
+        for (const bokeh of [0, 1]) this.render(s, l, new Vector3(0, 0, -1), 10, bokeh, 0)
     }
 
     dispose() {

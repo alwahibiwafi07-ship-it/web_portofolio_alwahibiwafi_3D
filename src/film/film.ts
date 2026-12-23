@@ -1,15 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { Vector3 } from 'three'
-import { Loader } from '../engine/assets'
-import { Director, type Cut } from '../engine/Director'
-import type { StageSet } from '../engine/StageSet'
-import { Plaza } from '../sets/plaza/Plaza'
-import { Room } from '../sets/room/Room'
-import { Tunnel } from '../sets/tunnel/Tunnel'
-import { Valley } from '../sets/valley/Valley'
-import { labelAnchors } from './anchors'
-import { journey, LAYERS, layerRange, progressOf, segmentRange, WORLD_PHASES, type JourneyState, type SegmentId } from './journey'
+import type { Dunia } from './dunia'
+import { journey, progressOf, type JourneyState, type SegmentId } from './journey'
 import { Scroll } from './scroll'
+
+//mesin 3d diunduh terpisah: layar pembuka tampil lebih dulu tanpa menunggunya
+const unduh = import('./dunia')
+unduh.catch(() => {}) //kegagalannya ditangani di start()
 
 //satu film untuk seluruh halaman:
 //kamar malam → menembus monitor → Awak Punyo → Routinely → lorong skill → kamar saat fajar
@@ -56,111 +52,58 @@ function gelapUntuk({ segment: s, local: t }: JourneyState): [number, number, nu
 }
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const v = new Vector3()
 
 class Film {
-    private director: Director | null = null
+    private dunia: Dunia | null = null
     private scroll: Scroll | null = null
     private loncat = false
-    private room = new Room()
-    private valley = new Valley()
-    private plaza = new Plaza()
-    private tunnel = new Tunnel()
 
-    start(canvas: HTMLCanvasElement) {
+    async start(canvas: HTMLCanvasElement) {
         if (this.scroll) return
         const p = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('p')) || 0 : 0
         this.scroll = new Scroll(p)
+        //gulir dikunci selama memuat, supaya film selalu terbuka dari adegan pertama
+        this.scroll.lock(true)
         try {
-            this.director = new Director(canvas, () => journey.get().progress)
-        } catch {
+            const { Dunia } = await unduh
+            const dunia = (this.dunia = new Dunia(canvas)), d = dunia.director
+            canvas.addEventListener('webglcontextlost', (e) => {
+                e.preventDefault()
+                d.stop()
+                this.gagal()
+            })
+            d.before = (ms) => {
+                this.scroll?.raf(ms)
+                d.gelap = gelapUntuk(journey.get())
+            }
+            d.after = () => {
+                //adegan berikutnya belum selesai dimuat → layar ditutup dulu
+                ubah({ cover: this.loncat || d.waiting })
+                dunia.label()
+            }
+            await dunia.siapkan(
+                (persen) => !state.ready && ubah({ percent: Math.max(state.percent, Math.min(99, Math.round(persen))) }),
+                () => {
+                    this.scroll?.lock(false)
+                    ubah({ ready: true, percent: 100 })
+                },
+            )
+        } catch (e) {
+            console.error(e)
             this.gagal()
-            return
         }
-        const d = this.director
-        canvas.addEventListener('webglcontextlost', (e) => {
-            e.preventDefault()
-            d.stop()
-            this.gagal()
-        })
-        this.room.world = this.valley
-        const r = segmentRange
-        const cuts: Cut[] = [
-            { set: this.room, a: 0, b: r('portalIn').end, t0: 0, t1: 0.9999 },
-            { set: this.valley, a: r('worldAwak').start, b: r('worldAwak').end, t0: 0, t1: 1 },
-            { set: this.plaza, a: r('worldRoutinely').start, b: r('worldRoutinely').end, t0: 0, t1: 1 },
-            { set: this.tunnel, a: r('tunnel').start, b: r('tunnel').end, t0: 0, t1: 1 },
-            { set: this.room, a: r('portalOut').start, b: 1, t0: 1, t1: 2 },
-        ]
-        d.setCuts(cuts)
-        d.before = (ms) => {
-            this.scroll?.raf(ms)
-            d.gelap = gelapUntuk(journey.get())
-        }
-        d.after = () => this.label()
-        void this.siapkan()
     }
 
+    //perangkat tidak bisa menampilkan 3d: tulisannya tetap bisa dibaca sambil digulir
     private gagal() {
+        if (state.failed) return
+        this.scroll?.lock(false)
         ubah({ failed: true, ready: true, cover: false })
         const jalan = (ms: number) => {
             this.scroll?.raf(ms)
             requestAnimationFrame(jalan)
         }
         requestAnimationFrame(jalan)
-    }
-
-    //adegan yang sedang dilihat dimuat dulu, sisanya menyusul satu per satu di latar
-    private async siapkan() {
-        const d = this.director!
-        const sisa = new Set<StageSet>([this.room, this.valley, this.plaza, this.tunnel])
-        const pertama = d.need() ?? this.room
-        const l = new Loader((p) => {
-            if (!state.ready) ubah({ percent: Math.max(state.percent, Math.min(99, Math.round((p.done / Math.max(p.total, 1)) * 100))) })
-        })
-        try {
-            await d.prepare(pertama, l)
-        } catch (e) {
-            console.error(e)
-            this.gagal()
-            return
-        }
-        sisa.delete(pertama)
-        d.resize()
-        d.start()
-        await tunggu(120)
-        ubah({ ready: true, percent: 100 })
-        while (sisa.size) {
-            const s = [d.need(), ...sisa].find((x) => x && sisa.has(x))!
-            sisa.delete(s)
-            await d.prepare(s, new Loader(), true).catch((e) => console.error(e))
-        }
-    }
-
-    //label lapisan: titik 3d di bangunan → posisi di layar
-    private label() {
-        const d = this.director!
-        this.tutup()
-        const dunia = d.set === this.valley ? 'worldAwak' : d.set === this.plaza ? 'worldRoutinely' : null
-        labelAnchors.world = dunia
-        if (!dunia) return
-        const anchors = d.set === this.valley ? this.valley.anchors : this.plaza.anchors
-        const w = window.innerWidth, h = window.innerHeight, akhir = WORLD_PHASES.build.end
-        LAYERS.forEach((id, i) => {
-            const a = labelAnchors.points[id], g = layerRange(i)
-            v.copy(anchors[id]).project(d.camera)
-            a.x = (v.x * 0.5 + 0.5) * w
-            a.y = (0.5 - v.y * 0.5) * h
-            const muncul = Math.min(1, Math.max(0, (d.t - g.start) / (g.end - g.start)) * 3)
-            const hilang = 1 - Math.min(1, Math.max(0, (d.t - akhir - 0.005) / 0.02))
-            const depan = v.z < 1 && Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.95
-            a.show = depan ? muncul * hilang : 0
-        })
-    }
-
-    //adegan berikutnya belum selesai dimuat → layar ditutup dulu
-    private tutup() {
-        ubah({ cover: this.loncat || this.director!.waiting })
     }
 
     //pindah ke bagian lain (menu, titik navigasi, "lewati perjalanan")
@@ -175,7 +118,7 @@ class Film {
         ubah({ cover: true })
         await tunggu(420)
         s.to(p, true)
-        this.director?.jump()
+        this.dunia?.director.jump()
         await tunggu(120)
         this.loncat = false
     }
@@ -186,23 +129,32 @@ class Film {
 
     //pegangan untuk alat pemeriksa gambar (hanya saat pengembangan)
     alat() {
+        const dunia = () => this.dunia
         return {
-            d: this.director,
-            sets: { room: this.room, valley: this.valley, plaza: this.plaza, tunnel: this.tunnel },
+            get d() {
+                return dunia()?.director
+            },
+            get sets() {
+                return dunia()?.sets
+            },
             ready: new Promise<void>((r) => {
                 const cek = () => (state.ready ? r() : setTimeout(cek, 50))
                 cek()
             }),
             set: (p: number) => {
                 this.scroll?.to(p, true)
-                this.director?.jump()
+                dunia()?.director.jump()
             },
-            pose: (o: Director['override']) => {
-                if (this.director) this.director.override = o
+            pose: (o: Dunia['director']['override']) => {
+                const d = dunia()?.director
+                if (d) d.override = o
             },
-            info: () => ({ calls: this.director?.gl.info.render.calls, tris: this.director?.gl.info.render.triangles }),
+            info: () => {
+                const r = dunia()?.director.gl.info.render
+                return { calls: r?.calls, tris: r?.triangles }
+            },
             progressOf,
-            warm: () => [this.room, this.valley, this.plaza, this.tunnel].every((s) => s.warm),
+            warm: () => !!this.dunia && Object.values(this.dunia.sets).every((s) => s.warm),
         }
     }
 }
