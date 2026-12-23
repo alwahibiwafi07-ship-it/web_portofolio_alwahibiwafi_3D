@@ -25,6 +25,7 @@ const DAFTAR = {
     paving: ['patterned_paving', 1024, 58],
     granit: ['granite_tile', 1024, 55],
     ubin: ['large_grey_tiles', 1024, 55],
+    tebing: ['rock_face_03', 1024, 52],
     plester: ['painted_plaster_wall', 1024, 55, 1.36],
 }
 
