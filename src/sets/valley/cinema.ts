@@ -92,6 +92,33 @@ function wireframe() {
 const W = 7.4, H = (W * 900) / 1440
 export const SCREEN = { pos: new Vector3(-15.6, 5.75, 6.4), rot: -0.2, w: W, h: H }
 
+//kerucut cahaya dari lensa proyektor ke layar
+function sorotan(P: Vector3) {
+    const n = 40, m = 6, pos: number[] = [], nor: number[] = [], jar: number[] = [], idx: number[] = []
+    const u = new Vector3(), v = new Vector3(), a = new Vector3()
+    for (let i = 0; i <= n; i++) {
+        const w = (i / n) * Math.PI * 2, c = Math.cos(w), s = Math.sin(w)
+        a.set((c * W) / 2, (s * H) / 2, 0.05).sub(P)
+        u.set((-s * W) / 2, (c * H) / 2, 0).cross(v.copy(a)).normalize()
+        for (let j = 0; j <= m; j++) {
+            const k = j / m
+            pos.push(P.x + a.x * k + c * 0.03, P.y + a.y * k + s * 0.03, P.z + a.z * k)
+            nor.push(u.x, u.y, u.z)
+            jar.push(k)
+            if (i < n && j < m) {
+                const q = i * (m + 1) + j
+                idx.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2)
+            }
+        }
+    }
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3))
+    g.setAttribute('jarak', new BufferAttribute(new Float32Array(jar), 1))
+    g.setIndex(idx)
+    return g
+}
+
 //layar tancap: bioskop lapangan khas kampung, memutar aplikasi yang sedang dibangun
 export async function createCinema(l: Loader) {
     const g = new Group()
@@ -171,7 +198,9 @@ void main() {
     float tembus = .32 + .5 * max(dot(-N, uSunDir), 0.);
     vec3 c = kain * (mix(uAmbDn, uAmbUp, N.y * .5 + .5) * .9 + uSunCol * (max(dot(N, uSunDir), 0.) * .8 + tembus * .13));
     c *= .9 + .1 * sin(vU.x * 700.) * sin(vU.y * 500.) * exp(-distance(cameraPosition, vW) * .1);
-    float dalam = step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.);
+    //tepi gambar dihaluskan selebar satu piksel lebih sedikit, seperti cahaya proyektor yang tidak setajam pisau
+    vec2 halus = fwidth(q) * 1.4 + .0012, tp = smoothstep(vec2(0.), halus, q) * smoothstep(vec2(0.), halus, 1. - q);
+    float dalam = tp.x * tp.y;
     vec3 r = texture2D(tRancang, q).rgb;
     float gores = smoothstep(uTarik * 1.15, uTarik * 1.15 - .05, q.x * .7 + q.y * .3);
     r = mix(vec3(.004, .012, .035), r, gores) + vec3(.35, .65, 1.4) * exp(-pow((q.x * .7 + q.y * .3 - uTarik * 1.15) * 60., 2.)) * step(uTarik, .98) * step(.01, uTarik);
@@ -207,16 +236,7 @@ void main() {
         kotak(kayu, x, dasar + 0.42, z, 1.9, 0.05, 0.32)
         for (const s of [-1, 1]) kotak(kayu, x + s * 0.8, dasar + 0.2, z, 0.06, 0.42, 0.28)
     }
-    const bg = new BufferGeometry()
-    const sudut = [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]].map(([x, y]) => [x, y, 0.05])
-    const pos: number[] = [], jar: number[] = []
-    for (let i = 0; i < 4; i++) {
-        const a = sudut[i], b = sudut[(i + 1) % 4]
-        pos.push(P.x, P.y, P.z, ...a, ...b)
-        jar.push(0, 1, 1)
-    }
-    bg.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
-    bg.setAttribute('jarak', new BufferAttribute(new Float32Array(jar), 1))
+    const bg = sorotan(P)
     const sinar = new Mesh(
         bg,
         new ShaderMaterial({
@@ -225,13 +245,15 @@ void main() {
             depthWrite: false,
             side: DoubleSide,
             blending: AdditiveBlending,
-            vertexShader: /* glsl */ `attribute float jarak; varying float vJ; varying vec3 vW; void main() { vJ = jarak; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+            vertexShader: /* glsl */ `attribute float jarak; varying float vJ; varying vec3 vW; varying vec3 vN; void main() { vJ = jarak; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
-uniform float uTerang; varying float vJ; varying vec3 vW;
+uniform float uTerang; varying float vJ; varying vec3 vW; varying vec3 vN;
 void main() {
     float debu = .6 + .8 * fbm3(vec2(vW.x + vW.z * .6, vW.y) * 1.3 + uTime * vec2(.12, .05));
-    float a = exp(-vJ * 8.) * .3 * smoothstep(1., .5, vJ);
+    //memudar ke pinggir kerucut, jadi tidak ada garis tepi yang tajam
+    float pinggir = abs(dot(normalize(vN), normalize(cameraPosition - vW)));
+    float a = exp(-vJ * 7.) * .42 * smoothstep(.8, .3, vJ) * pinggir * pinggir;
     gl_FragColor = vec4(vec3(.72, .85, 1.) * a * debu * uTerang * .5, 1.);
 }`,
         }),

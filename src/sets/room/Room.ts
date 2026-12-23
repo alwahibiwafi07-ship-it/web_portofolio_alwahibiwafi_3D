@@ -431,9 +431,10 @@ void main() {
         this.layar.uDunia.value = siang ? 0 : dunia
         for (const n of this.nyala) n.m.color.copy(n.warna).multiplyScalar(n.kuat * lampu)
 
-        //matahari naik pelan selama bagian fajar
-        const el = siang ? lerp(3.8, 8.2, smooth(1.68, 2, t)) : 5
-        arah(22, el, this.mood.sunDir)
+        //matahari naik pelan. awalnya rendah supaya bayangan kisi jendela lewat di atas foto, bukan di wajah.
+        //arahnya membuat sinar membelok di sudut dinding peta
+        const el = siang ? 2.3 + 1.7 * smooth(1.48, 1.6, t) + 4.2 * smooth(1.7, 2, t) : 5
+        arah(19, el, this.mood.sunDir)
         this.sun.color.set('#ffb877').lerp(new Color('#ffd6a6'), siang ? smooth(1.2, 2, t) : 0)
         this.sun.intensity = pagi * 15
         this.sun.position.copy(this.sun.target.position).addScaledVector(this.mood.sunDir, 8)

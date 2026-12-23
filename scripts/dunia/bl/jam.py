@@ -91,7 +91,9 @@ for sg in (-1, 1):
     k.piece(1, 0.9).box('batu', [sg * 1.9, PH - 0.03, hw + 1.05], (1.35, 0.16, 1.95), I, 0.015, 0.45, (0.78, 0.76, 0.72))
     k.piece(1, 0.9).box('plester', [sg * 1.9, PH / 2, hw + 1.9], (1.3, PH, 0.4), I, 0.02, 0.35, PUTIH)
     k.piece(1, 0.92).box('plester', [sg * (hw + 1.55), 0.55, hw + 2.0], (0.5, 1.1, 0.5), I, 0.03, 0.5, KREM)
-    k.piece(1, 0.93).putar('plester', [sg * (hw + 1.55), 1.1, hw + 2.0], [(0.001, 0.62), (0.12, 0.58), (0.26, 0.36), (0.2, 0.12), (0.12, 0.06), (0.14, 0.0)], 14, KREM)
+    # bola batu di ujung pagar tangga, profil dari bawah ke atas supaya permukaannya menghadap keluar
+    BOLA = [(0.17, 0.0), (0.17, 0.045), (0.11, 0.07), (0.1, 0.1)] + [(0.27 * math.sin(a), 0.35 - 0.27 * math.cos(a)) for a in np.linspace(0.4, math.pi - 0.004, 15)]
+    k.piece(1, 0.93).putar('plester', [sg * (hw + 1.55), 1.1, hw + 2.0], BOLA, 28, KREM)
 
 
 # pagar balustrade di tepi pelataran

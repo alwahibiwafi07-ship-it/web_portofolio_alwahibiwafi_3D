@@ -189,9 +189,8 @@ export function createBlueprint(src: Mesh, b: BuildUniforms) {
     g.setAttribute('t', new InstancedBufferAttribute(T, 1))
     g.instanceCount = n
     g.boundingSphere = new Sphere(new Vector3(0, 8, 0), 40)
-    const uniforms = { ...shared(), ...b, uRes: U.uRes, uTebal: { value: 1.5 }, uPudar: { value: 1 } }
     const mat = new ShaderMaterial({
-        uniforms,
+        uniforms: { ...shared(), ...b, uRes: U.uRes, uTebal: { value: 1.5 } },
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
@@ -223,17 +222,17 @@ void main() {
 }`,
         fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
-uniform float uPudar; uniform float uBuild;
+uniform float uBuild;
 varying float vS; varying float vU; varying float vBaru; varying vec3 vW;
 void main() {
     float inti = exp(-vS * vS * 7.);
     float g = inti * (.75 + .25 * sin(uTime * 3. + vW.y * 2. + vW.x));
     vec3 c = mix(vec3(.16, .42, 1.25), vec3(1., 1.5, 2.6), vBaru);
-    float hilang = 1. - smoothstep(1.2, 4.2, uBuild) * .96;
-    gl_FragColor = vec4(c * g * uPudar * hilang * 1.35, 1.);
+    float hilang = (1. - smoothstep(1.2, 4.2, uBuild) * .9) * (1. - smoothstep(4.2, 4.8, uBuild));
+    gl_FragColor = vec4(c * g * hilang * 1.35, 1.);
 }`,
     })
     const mesh = new Mesh(g, mat)
     mesh.renderOrder = 20
-    return { mesh, uniforms }
+    return mesh
 }

@@ -153,8 +153,8 @@ export async function createTower(l: Loader) {
     }), false)
 
     const garis = createBlueprint(findMesh(glb, 'Garis'), b)
-    garis.mesh.frustumCulled = false
-    group.add(garis.mesh)
+    garis.frustumCulled = false
+    group.add(garis)
 
     //jarum jam di keempat sisi
     const besi = patch(new MeshStandardMaterial({ color: '#0c0e11', roughness: 0.38, metalness: 0.6 }), { key: 'jarum' })
@@ -186,6 +186,7 @@ export async function createTower(l: Loader) {
         //v 0..5 lapisan, pagi 0..1, jam = pukul berapa (misalnya 5.5 = 05.30)
         set(v: number, pagi: number, jam: number) {
             b.uBuild.value = v
+            garis.visible = v < 4.8
             const n = Math.min(1, Math.max(0, (v - 4.02) / 0.28))
             nyala.value = n
             siang.value = pagi

@@ -53,7 +53,10 @@ export function rockGeometry(small: boolean) {
             const besar = fbm(px * 0.7, py * 0.7, pz * 0.55, 3) * 1.15
             const pecah = (ridge(px * 1.9, py * 1.9, pz * 1.5, 3) - 0.45) * 0.62
             const kaki = Math.exp(-y * 2.2) * 0.12
-            const d = Math.max(-0.42, besar * 0.9 - pecah * 0.75 + 0.14 - kaki)
+            //di belakang lengkung baja batunya dipahat rata, supaya tidak menembus rangka & lampunya
+            const jauh = Math.abs(((((s / STEP) % 1) + 1) % 1) - 0.5) * STEP
+            const batas = 0.07 - 0.49 * Math.min(1, Math.max(0, (jauh - 0.32) / 1.1))
+            const d = Math.max(batas, besar * 0.9 - pecah * 0.75 + 0.14 - kaki)
             const X = x - nx * d, Y = Math.max(-0.35, y - ny * d) - (j === 0 || j === NA ? 0.35 : 0)
             const k = i * (NA + 1) + j
             P[k * 3] = c.x + r.x * X

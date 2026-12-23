@@ -128,7 +128,7 @@ vec3 ruang(vec3 wp, vec3 rd, float ac) {
     }), false)
 
     const garis = createBlueprint(findMesh(glb, 'Garis'), b)
-    group.add(garis.mesh)
+    group.add(garis)
 
     //cahaya lentera ke sekitarnya
     const lights: PointLight[] = []
@@ -143,10 +143,10 @@ vec3 ruang(vec3 wp, vec3 rd, float ac) {
 
     return {
         group,
-        blueprint: garis,
         //build 0..5 (lapisan ke-n), lampu ikut lapisan terakhir
         set(v: number) {
             b.uBuild.value = v
+            garis.visible = v < 4.8
             const n = Math.min(1, Math.max(0, (v - 4.1) / 0.85))
             nyala.value = n
             for (const q of lights) q.intensity = (q.userData.power as number) * n
