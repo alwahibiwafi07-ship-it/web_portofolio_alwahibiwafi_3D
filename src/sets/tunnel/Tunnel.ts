@@ -1,5 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Points, ShaderMaterial, SphereGeometry, type IUniform, type WebGLRenderer } from 'three'
 import { profile as data } from '../../data/profile'
+import { SIGN_PHASE } from '../../film/journey'
 import type { Loader } from '../../engine/assets'
 import { rng } from '../../engine/geom'
 import { quality } from '../../engine/quality'
@@ -114,7 +115,8 @@ export class Tunnel extends StageSet {
         this.far = 220
         this.parallax = 0.12
         this.handheld = 2.2
-        this.track = new Track(keys())
+        this.track = new Track(keys(false))
+        this.tegak = new Track(keys(true))
     }
 
     protected async build(l: Loader, _gl: WebGLRenderer) {
@@ -330,6 +332,12 @@ void main() {
         })
     }
 
+    //saat judul tampil di kiri, lorong digeser ke kanan
+    override bingkai(t: number, aspect: number): [number, number, number] {
+        const judul = 1 - smooth(SIGN_PHASE.start - 0.03, SIGN_PHASE.start + 0.05, t)
+        return aspect < 1 ? [0, 0.12 * (1 - smooth(0.88, 0.95, t)), 1] : [0.15 * judul, 0, 1]
+    }
+
     update(f: Frame) {
         const cam = f.camera.position
         this.camS = -cam.z
@@ -361,24 +369,28 @@ void main() {
 }
 
 //jalur jalan: mendekat ke tiap papan dari sisi seberangnya, lalu kembali ke tengah
-function keys(): Key[] {
+function keys(tegak: boolean): Key[] {
     const k: Key[] = []
     const pos = (s: number, x: number, y: number): [number, number, number] => {
         const p = axis(s).addScaledVector(side(s), x)
         return [p.x, y, p.z]
     }
-    k.push({ t: 0, p: pos(-1.5, 0, 1.55), l: pos(9, 0, 1.75), fov: 50, f: 9, b: 0.25 })
-    const T0 = 0.05, T1 = 0.86
+    const T0 = SIGN_PHASE.start, T1 = SIGN_PHASE.end
+    //selama judul tampil, kamera di antara dua lengkung supaya lampunya tidak menabrak tulisan
+    k.push({ t: 0, p: pos(-0.2, 0, 1.55), l: pos(9.5, 0, 1.75), fov: 50, f: 9, b: 0.25 })
+    k.push({ t: T0 - 0.015, p: pos(2.2, 0, 1.58), l: pos(11.8, 0, 1.75), fov: 50, f: 9, b: 0.25 })
     for (let i = 0; i < NG; i++) {
         const { s, p } = SIGNS[i], q = kiri(i), t = T0 + ((T1 - T0) * (i + 0.62)) / NG
         const a = axis(s + 5)
-        k.push({ t, p: pos(s - 4.2, -q * 1.0, 1.62), l: [p.x * 0.66 + a.x * 0.34, 1.88, p.z * 0.66 + a.z * 0.34], fov: 50, f: 4.6, b: 0.35 })
+        //layar tegak: papan tepat di tengah, sedikit lebih jauh supaya muat
+        if (tegak) k.push({ t, p: pos(s - 4.9, -q * 0.7, 1.62), l: [p.x, 1.9, p.z], fov: 48, f: 5.2, b: 0.35 })
+        else k.push({ t, p: pos(s - 4.2, -q * 1.0, 1.62), l: [p.x * 0.66 + a.x * 0.34, 1.88, p.z * 0.66 + a.z * 0.34], fov: 50, f: 4.6, b: 0.35 })
         if (i < NG - 1) {
             const m = (s + at(i + 1)) / 2 - 1.2
             k.push({ t: t + (0.5 * (T1 - T0)) / NG, p: pos(m, 0, 1.6), l: pos(m + 9, 0, 1.8), fov: 52, f: 8, b: 0.3 })
         }
     }
-    k.push({ t: 0.93, p: pos(LENGTH - 13, 0, 1.6), l: pos(LENGTH + 6, 0, 1.9), fov: 50, f: 14, b: 0.2 })
+    k.push({ t: 0.94, p: pos(LENGTH - 13, 0, 1.6), l: pos(LENGTH + 6, 0, 1.9), fov: 50, f: 14, b: 0.2 })
     k.push({ t: 1, p: pos(LENGTH - 1.5, 0, 1.6), l: pos(LENGTH + 16, 0, 1.9), fov: 54, f: 14, b: 0 })
     return k
 }

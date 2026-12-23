@@ -1,9 +1,10 @@
 import { Color, DirectionalLight, PMREMGenerator, Vector3, type BufferGeometry, type Mesh, type WebGLRenderer } from 'three'
 import type { Loader } from '../../engine/assets'
 import { findMesh, rng } from '../../engine/geom'
+import { lebarPandang } from '../../engine/lens'
 import { quality } from '../../engine/quality'
 import { createLook, StageSet, type Frame } from '../../engine/StageSet'
-import { Track } from '../../engine/Track'
+import { Track, type Pose } from '../../engine/Track'
 import { createBirds } from '../../fx/Birds'
 import { Mirror } from '../../fx/Mirror'
 import { createMist, type Puff } from '../../fx/Mist'
@@ -12,7 +13,7 @@ import { Tufts } from '../../fx/Plants'
 import { Sky } from '../../fx/Sky'
 import { createTreeMaterial, plantTrees, type Place } from '../../fx/Trees'
 import { createLake } from '../../fx/Water'
-import { WORLD_PHASES } from '../../scene/journey'
+import { WORLD_PHASES } from '../../film/journey'
 import { createCinema } from './cinema'
 import { createGround } from './ground'
 import { createHouse } from './house'
@@ -40,6 +41,18 @@ export class Valley extends StageSet {
         { t: bt(1), p: [2.2, 3.8, 21], l: [-0.2, 7, 3], fov: 44 },
         { t: I.start + 0.09, p: [-20.5, 3.7, 23], l: [-16.8, 5.4, 0], fov: 41 },
         { t: I.end - 0.02, p: [-22, 3.9, 24], l: [-17.8, 5.5, 0], fov: 41 },
+        { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
+    ])
+    override tegak = new Track([
+        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32, f: 60 },
+        { t: B.start, p: [-11.5, 3.6, 62], l: [-2, 8, 0], fov: 35 },
+        { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-1, 8, 0], fov: 38 },
+        { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.6, 0], fov: 40 },
+        { t: bt(0.6), p: [4.6, 3.3, 30], l: [0, 8, 0], fov: 42 },
+        { t: bt(0.8), p: [16, 4.4, 28], l: [0.5, 7.6, 0], fov: 41 },
+        { t: bt(1), p: [2.2, 3.8, 23], l: [0.6, 7, 3], fov: 42 },
+        { t: I.start + 0.09, p: [-17.6, 4.2, 22], l: [-15.4, 5.7, 6.4], fov: 38 },
+        { t: I.end - 0.02, p: [-18.2, 4.3, 22.6], l: [-15.5, 5.7, 6.4], fov: 38 },
         { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
     ])
     private plants: Tufts[] = []
@@ -131,8 +144,23 @@ export class Valley extends StageSet {
         s.add(createBirds({ count: quality.small ? 13 : 23, from: [95, 34, -120], to: [-130, 47, -160], seconds: 70, size: 0.95 }))
     }
 
+    get anchors() {
+        return this.house.anchors
+    }
+
     override calm(t: number) {
         return smooth(0, 0.05, t)
+    }
+
+    //selama dibangun: rumah makan di kanan & tulisan di kiri. layar tegak: rumah di atas, tulisan di bawah
+    override bingkai(t: number, aspect: number, pose: Pose): [number, number, number] {
+        const baca = smooth(I.start, I.start + 0.07, t), akhir = 1 - smooth(0.9, 0.96, t)
+        const k = smooth(0.02, 0.13, t) * (1 - baca)
+        //sejauh apa gambar perlu dijauhkan supaya seluruh rumah (±25 m) muat
+        const lebar = 2 * Math.hypot(pose.pos.x, pose.pos.z - 4) * lebarPandang(pose.fov, aspect)
+        if (aspect < 1) return [0, 0.17 * k + 0.215 * baca * akhir, 1 + (Math.max(0.9, 25 / lebar) - 1) * k]
+        const sempit = Math.max(0, 1.75 / aspect - 1)
+        return [0.165 * k + 0.045 * baca * akhir, 0, 1 + (Math.max(1.1, 25 / 0.66 / lebar) - 1) * k + sempit * 0.5 * baca * akhir]
     }
 
     update(f: Frame) {

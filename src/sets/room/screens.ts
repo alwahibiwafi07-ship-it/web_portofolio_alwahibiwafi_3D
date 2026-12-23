@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { profile } from '../../data/profile'
-import { loadFonts, MONO, roundRect, SANS } from '../../ui/screens/draw'
+import { loadFonts, MONO, roundRect, SANS } from '../../engine/draw'
 
 export type Screen = { texture: CanvasTexture; update: (time: number) => void }
 

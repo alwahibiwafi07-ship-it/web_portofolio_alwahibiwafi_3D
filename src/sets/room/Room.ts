@@ -108,6 +108,7 @@ export class Room extends StageSet {
     track!: Track
     //fajar: mundur dari monitor, lalu dinding tentang, peta asal, dan meja di dekat jendela
     private day!: Track
+    private dayTegak!: Track
     //dunia di balik layar monitor (Awak Punyo), dipasang dari luar
     world: StageSet | null = null
     private rt: WebGLRenderTarget | null = null
@@ -160,20 +161,42 @@ export class Room extends StageSet {
             { t: 1.3, p: [-1.46, 1.46, 2.75], l: [-1.3, 1.33, 0], fov: 38, f: 2.75, b: 0.8 },
             { t: 1.44, p: [-1.6, 1.45, 2.62], l: [-1.36, 1.33, 0], fov: 38, f: 2.62, b: 0.8 },
             { t: 1.57, p: [-3.12, 1.5, 3.5], l: [-4.54, 1.43, 0], fov: 38, f: 3.6, b: 0.8 },
-            { t: 1.7, p: [-3.24, 1.5, 3.36], l: [-4.6, 1.43, 0], fov: 38, f: 3.5, b: 0.8 },
-            { t: 1.86, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36, f: 1.45, b: 1.2 },
+            { t: 1.735, p: [-3.24, 1.5, 3.36], l: [-4.6, 1.43, 0], fov: 38, f: 3.5, b: 0.8 },
+            { t: 1.88, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36, f: 1.45, b: 1.2 },
             { t: 2, p: [-0.68, 1.17, 1.44], l: [0.44, 0.92, 0.46], fov: 36, f: 1.38, b: 1.2 },
+        ])
+        //layar tegak (HP): bingkai foto, peta, dan meja tepat di tengah
+        this.dayTegak = new Track([
+            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
+            { t: 1.1, p: [0.5, 1.3, 2.05], l: [0.74, 1.12, 0.25], fov: 38, f: 1.9, b: 1 },
+            { t: 1.2, p: [-0.4, 1.5, 3.7], l: [0.1, 1.24, 0.2], fov: 42, f: 3.7, b: 0.6 },
+            { t: 1.3, p: [-1.84, 1.5, 2.85], l: [-1.94, 1.56, 0], fov: 37, f: 2.85, b: 0.8 },
+            { t: 1.44, p: [-1.96, 1.5, 2.72], l: [-1.96, 1.56, 0], fov: 37, f: 2.72, b: 0.8 },
+            { t: 1.57, p: [-3.7, 1.52, 3.2], l: [-4.0, 1.48, 0], fov: 37, f: 3.2, b: 0.8 },
+            { t: 1.735, p: [-3.3, 1.52, 3.3], l: [-3.72, 1.5, 0], fov: 37, f: 3.3, b: 0.8 },
+            { t: 1.88, p: [-0.72, 1.24, 1.66], l: [0.4, 0.96, 0.4], fov: 37, f: 1.6, b: 1.1 },
+            { t: 2, p: [-0.62, 1.2, 1.56], l: [0.42, 0.95, 0.42], fov: 37, f: 1.5, b: 1.1 },
         ])
     }
     private jarak = 0.6
 
-    override trackAt(t: number) {
-        return t < 1 ? this.track : this.day
+    override trackAt(t: number, tegak: boolean) {
+        return t < 1 ? this.track : tegak ? this.dayTegak : this.day
     }
 
     //goyangan kamera hilang saat menembus layar, supaya sambungan ke dunia di dalamnya pas
     override calm(t: number) {
         return t < 1 ? 1 - smooth(0.8, 0.97, t) : smooth(1.01, 1.1, t)
+    }
+
+    //kontak: meja di kanan, tulisan di dinding kiri. layar tegak: isi gambar naik, tulisan di bawah
+    override bingkai(t: number, aspect: number): [number, number, number] {
+        const k = smooth(1.78, 1.9, t)
+        if (aspect < 1) {
+            const awal = 1 - smooth(0.4, 0.8, t)
+            return t < 1 ? [-0.09 * awal, 0.11 * awal, 1 - 0.1 * awal] : [0, 0.24 * smooth(1.19, 1.28, t) - 0.05 * k, 1]
+        }
+        return [0.115 * k, 0.015 * k, 1 + 0.12 * k]
     }
 
     override setSize(w: number, h: number) {
@@ -423,7 +446,7 @@ void main() {
         look.bloom = siang ? 0.6 : 0.7
         look.bloomFrom = 1
         look.vignette = siang ? 0.3 : 0.42
-        look.grain = 0.03
+        look.grain = 0.016
         look.ao = 1.1
         look.aoRadius = 0.22
         look.rays = 0

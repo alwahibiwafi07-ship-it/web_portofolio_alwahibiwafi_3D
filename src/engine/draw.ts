@@ -1,5 +1,3 @@
-import './../fonts'
-
 //alat gambar bersama untuk tekstur layar (monitor & hp)
 export const MONO = "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace"
 export const SANS = "'Inter Variable', Inter, system-ui, sans-serif"

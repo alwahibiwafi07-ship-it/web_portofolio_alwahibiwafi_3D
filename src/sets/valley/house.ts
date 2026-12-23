@@ -153,11 +153,11 @@ vec3 ruang(vec3 wp, vec3 rd, float ac) {
         },
         //titik tengah tiap lapisan untuk label
         anchors: {
-            ui: new Vector3(-13.2, 12, 0),
-            database: new Vector3(-11.4, 2.4, 5.6),
-            backend: new Vector3(-10.7, 6.05, 5),
-            frontend: new Vector3(-9, 10.2, 1.5),
-            deploy: new Vector3(-3.4, 5, 5.2),
+            ui: new Vector3(0, 9.5, 9.3),
+            database: new Vector3(5.4, 2.2, 5.75),
+            backend: new Vector3(7.2, 5.3, 5.1),
+            frontend: new Vector3(7.4, 7.7, 3.4),
+            deploy: new Vector3(1.9, 5.4, 7.2),
         },
     }
 }

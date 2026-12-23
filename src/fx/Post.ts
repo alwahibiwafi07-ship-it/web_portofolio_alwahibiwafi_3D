@@ -133,6 +133,7 @@ uniform float uGrain;
 uniform float uFade;
 uniform vec3 uFadeColor;
 uniform float uSeed;
+uniform vec3 uGelap;
 
 //kurva aces (hill): kontras & gulungan cahaya khas film
 vec3 aces(vec3 c) {
@@ -163,6 +164,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
     g = (g - .5) * uContrast + .5;
     g += uShadows * (1. - l) * (1. - l);
     g *= mix(vec3(1.), uHighlights, smoothstep(.2, 1., l));
+    //gelap lembut di belakang tulisan. dikalikan (bukan ditimpa), jadi warna langit tidak menjadi keruh
+    float gl = uGelap.x * pow(smoothstep(.74, .0, uv.x), .8) + uGelap.y * pow(smoothstep(.26, 1., uv.x), .8) + uGelap.z * pow(smoothstep(.76, .06, uv.y), .9);
+    gl = min(gl, 1.);
+    g = mix(g, vec3(l) * vec3(.86, .97, 1.2), gl * .4);
+    g = g * (1. - gl * .88) + vec3(.008, .018, .04) * gl;
     vec2 q = uv - .5;
     float v = smoothstep(.85, .2, length(q * vec2(1.05, 1.2)));
     g *= mix(1., v, uVignette);
@@ -187,6 +193,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
                     ['uFade', new Uniform(0)],
                     ['uFadeColor', new Uniform(new Color(0, 0, 0))],
                     ['uSeed', new Uniform(0)],
+                    ['uGelap', new Uniform(new Vector3())],
                 ]),
             },
         )
@@ -207,7 +214,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
         if (this.rays && this.depth && this.rayAmount > 0.001) this.rays.render(gl, input.texture, this.depth, this.sun, this.aspect)
     }
 
-    apply(l: Look, seed: number) {
+    apply(l: Look, seed: number, gelap: number[]) {
         const u = (k: string) => this.uniforms.get(k)!
         u('uExposure').value = l.exposure
         u('uContrast').value = l.contrast
@@ -219,6 +226,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
         u('uFade').value = l.fade
         u('uFadeColor').value.copy(l.fadeColor)
         u('uSeed').value = seed
+        u('uGelap').value.fromArray(gelap)
     }
 }
 
@@ -226,6 +234,7 @@ const v = new Vector3()
 
 export class Post {
     readonly composer: EffectComposer
+    gelap = [0, 0, 0]
     private renderPass: RenderPass
     private ao: N8AOPostPass | null = null
     private bloom: BloomEffect
@@ -282,7 +291,7 @@ export class Post {
         const depan = sunDir.dot(this.camera.getWorldDirection(new Vector3()))
         this.film.sun.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5)
         this.film.rayAmount = look.rays * Math.max(0, Math.min(1, (depan - 0.35) * 2.5))
-        this.film.apply(look, (this.frame++ % 97) * 0.731)
+        this.film.apply(look, (this.frame++ % 97) * 0.731, this.gelap)
         this.composer.render(dt)
     }
 

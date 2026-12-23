@@ -1,32 +1,15 @@
 import data from './profile.json'
-import { LAYERS, WORLDS, type LayerId, type WorldId } from '../scene/journey'
+import { LAYERS, WORLDS, type LayerId, type SegmentId, type WorldId } from '../film/journey'
 
-//satu-satunya sumber teks website. isi json hanya dari profil.md bagian 1-5,
-//tabel "data tiap lapisan" di PROGRESS.md, dan assets/sumatra/SUMBER-FOTO.md
+//satu-satunya sumber teks website. isinya disamakan dengan profile.json di website profesional
 //data yang belum ada = null (jangan dikarang)
 
-//satu lapisan menara stack: teknologi/isi utama + keterangan tambahan
-export type LayerInfo = {
-    text: string
-    detail: string | null
-}
+//satu lapisan aplikasi: teknologi/isi utama + keterangan tambahan
+export type LayerInfo = { text: string; detail: string | null }
 
-export type ProjectLinks = {
-    demo: string | null
-    github: string | null
-}
-
-//gambar fasad lapisan frontend (public/textures/facade). illustration = bukan tangkapan layar asli
-export type FacadeImage = {
-    src: string //relatif terhadap BASE_URL
-    alt: string
-    kind: 'screenshot' | 'illustration'
-}
-
-//dipakai 3 dunia proyek dan kartu bot wa
 export type Project = {
     title: string
-    description: string | null
+    description: string
     period: string | null
     context: string | null
     problem: string
@@ -34,24 +17,13 @@ export type Project = {
     solutionPoints: string[]
     result: string
     tech: string[]
-    links: ProjectLinks
+    links: { demo: string | null; github: string | null }
     live: boolean
     layers: Record<LayerId, LayerInfo>
-    facade: FacadeImage[]
 }
 
-export type Contact = {
-    id: string
-    label: string
-    text: string
-    href: string
-}
-
-export type SkillGroup = {
-    id: string
-    label: string
-    items: string[]
-}
+export type Contact = { id: string; label: string; text: string; href: string }
+export type SkillGroup = { id: string; label: string; items: string[] }
 
 export type Experience = {
     id: string
@@ -74,146 +46,67 @@ export type Education = {
     short: string | null
 }
 
-//file null = belum ada, tampil "segera hadir"
-export type Certificate = {
-    title: string
-    file: string | null
-}
+export type Certificate = { title: string; issuer: string; file: string }
 
-export type PhotoCredit = {
-    file: string
-    source: string
-    url: string
-    author: string
-    license: string
-}
+export type PhotoCredit = { file: string; source: string; url: string; author: string; license: string }
+export type Place = { name: string; area: string; photo: PhotoCredit }
+export type Credit = { what: string; source: string; url: string; author: string; license: string }
 
-export type Place = {
-    name: string
-    area: string
-    photo: PhotoCredit
-}
-
-export type LayerMeta = {
-    cmd: string
-    name: string
-    stage: string
-}
+//bagian yang punya titik di navigasi
+export type StopId = Exclude<SegmentId, 'portalIn' | 'portalOut'>
 
 //teks antarmuka (label, tombol), bukan data pribadi
 export type UiText = {
-    hero: { prompt: string; originPrefix: string; scrollHint: string }
-    loader: { status: string }
-    world: {
-        buildLog: string
-        problem: string
-        solution: string
-        result: string
-        tech: string
-        demo: string
-        github: string
-        live: string
-        notLive: string
-    }
-    layers: Record<LayerId, LayerMeta>
-    skills: { label: string; title: string; mostUsed: string }
-    ai: { label: string }
-    about: {
-        label: string
-        title: string
-        experience: string
-        education: string
-        certificates: string
-        languages: string
-        soon: string
-    }
-    origin: { label: string; title: string; places: string; timeline: string }
-    contact: { label: string; title: string; location: string }
+    hero: { originPrefix: string; scrollHint: string }
+    loader: { status: string; slow: string; failed: string }
+    world: Record<'count' | 'of' | 'problem' | 'solution' | 'result' | 'tech' | 'demo' | 'github' | 'live' | 'notLive' | 'layers', string>
+    layers: Record<LayerId, string>
+    skills: { title: string; mostUsed: string }
+    about: Record<'title' | 'experience' | 'education' | 'certificates', string>
+    origin: { timeline: string }
+    contact: Record<'title' | 'location' | 'credits' | 'close', string>
+    nav: Record<'label' | 'progress' | 'home' | 'open' | 'close' | 'projects' | 'skip', string> & { stops: Record<StopId, string> }
     newTab: string
 }
 
 export type Profile = {
-    identity: {
-        name: string
-        role: string
-        headline: string
-        summary: string
-        summaryExample: string
-        tagline: string
-        coreStack: string
-        location: string
-        origin: string
-        status: string
-        openTo: string
-        languages: { name: string; level: string }[]
-    }
+    identity: Record<'name' | 'role' | 'headline' | 'summary' | 'status' | 'location' | 'origin', string>
     seo: { title: string; description: string }
     contacts: Contact[]
-    cv: string | null
-    skills: {
-        mostUsed: string[]
-        featured: string[]
-        groups: SkillGroup[]
-    }
+    site: { label: string; href: string }
+    skills: { mostUsed: string[]; groups: SkillGroup[] }
     worlds: Record<WorldId, Project>
-    botWa: Project
     experience: Experience[]
     education: Education[]
     selfTaught: string
     certificates: Certificate[]
-    origin: {
-        hometown: string
-        region: string
-        places: Place[]
-        timeline: string[]
-    }
+    origin: { title: string; text: string; region: string; places: Place[]; timeline: string[] }
+    credits: Credit[]
     ui: UiText
 }
 
 //anotasi tipe = json dicek saat tsc (kolom wajib hilang/salah tipe langsung error)
-export const profile: Profile = data as Profile
+export const profile: Profile = data
 
-export function getWorld(id: WorldId): Project {
-    return profile.worlds[id]
-}
+export const getWorld = (id: WorldId): Project => profile.worlds[id]
+export const worldNumber = (id: WorldId) => WORLDS.indexOf(id) + 1
 
-//nomor dunia dua digit sesuai urutan perjalanan: 01, 02, 03
-export function worldNumber(id: WorldId): string {
-    return String(WORLDS.indexOf(id) + 1).padStart(2, '0')
-}
+//5 lapisan urut pembangunan (bawah ke atas), lengkap dengan namanya
+export const layerRows = (p: Project) => LAYERS.map((id) => ({ id, name: profile.ui.layers[id], ...p.layers[id] }))
 
-export type LayerRow = LayerInfo & { id: LayerId; meta: LayerMeta }
+export const contactById = (id: string) => profile.contacts.find((c) => c.id === id) ?? null
 
-//5 lapisan urut pembangunan (bawah ke atas), lengkap dengan label antarmuka
-export function layerRows(p: Project): LayerRow[] {
-    return LAYERS.map((id) => ({ id, ...p.layers[id], meta: profile.ui.layers[id] }))
-}
+export type TimelineItem = { id: string; title: string; place: string | null; period: string | null }
 
-export function contactById(id: string): Contact | null {
-    return profile.contacts.find((c) => c.id === id) ?? null
-}
-
-export type TimelineItem = {
-    id: string
-    title: string
-    place: string | null
-    period: string | null
-}
-
-//timeline asal: id di origin.timeline dicari di pendidikan & pengalaman
+//perjalanan: id di origin.timeline dicari di pendidikan & pengalaman
 export function timeline(): TimelineItem[] {
-    const items: TimelineItem[] = []
-    for (const id of profile.origin.timeline) {
+    return profile.origin.timeline.flatMap((id) => {
         const edu = profile.education.find((e) => e.id === id)
+        if (edu) return [{ id, title: edu.short ?? edu.name, place: edu.place, period: edu.period }]
         const job = profile.experience.find((e) => e.id === id)
-        if (edu) items.push({ id, title: edu.short ?? edu.name, place: edu.place, period: edu.period })
-        else if (job) items.push({ id, title: job.short ?? job.role, place: job.place, period: job.period })
-        else if (import.meta.env.DEV) console.warn(`profile: id timeline "${id}" tidak ditemukan`)
-    }
-    return items
+        return job ? [{ id, title: job.short ?? job.role, place: job.place, period: job.period }] : []
+    })
 }
 
-//kredit foto sumatra (wajib tampil di website, rencananya footer /cv)
-export function photoCredits(): (PhotoCredit & { place: string })[] {
-    return profile.origin.places.map((p) => ({ place: p.name, ...p.photo }))
-}
+//kredit foto (lisensi cc by / by-sa mewajibkan nama pembuat tampil) + data & aset 3d
+export const allCredits = (): Credit[] => [...profile.origin.places.map((p) => ({ what: p.name, ...p.photo })), ...profile.credits]

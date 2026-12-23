@@ -1,4 +1,4 @@
-import { Color, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type WebGLRenderTarget, type Material, type Mesh, type Texture } from 'three'
+import { HalfFloatType, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget, type Light, type Material, type Mesh, type Object3D, type Texture } from 'three'
 import { applyMood, U } from '../fx/uniforms'
 import { Post } from '../fx/Post'
 import type { Loader } from './assets'
@@ -12,6 +12,7 @@ export type Cut = { set: StageSet; a: number; b: number; t0: number; t1: number 
 
 const right = new Vector3(), up = new Vector3(), fwd = new Vector3(), UP = new Vector3(0, 1, 0)
 const qr = new Quaternion()
+const HANGAT = 31 //lapisan khusus untuk pemanasan
 
 //sutradara: memilih set yang tampil, menggerakkan kamera, lalu menggambar
 export class Director {
@@ -28,12 +29,16 @@ export class Director {
     private shown = 0 //progres yang sedang diperlihatkan (diperhalus)
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
-    private slow = 0 //penghitung bingkai lambat
-    private count = 0
     private scale = 1 //penurun resolusi otomatis
+    private ukur = { n: 0, jumlah: 0, jeda: 0, lama: 0, skala: 0 }
+    private busy = 0 //sedang menyiapkan adegan lain di latar
+    private kecil = new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: quality.msaa })
     private size = { w: 1, h: 1 }
     private off: (() => void)[] = []
     current: Cut | null = null
+    t = 0 //waktu jalur kamera di set yang sedang tampil
+    gelap = [0, 0, 0] //gelap lembut di belakang tulisan: kiri, kanan, bawah (0..1)
+    waiting = false //set yang diminta belum siap
     //dipakai alat pemeriksa: kamera bebas & waktu beku
     override: { p: number[]; l: number[]; fov?: number; b?: number; f?: number } | null = null
     frozen: number | null = null
@@ -64,7 +69,11 @@ export class Director {
         const leave = () => {
             this.mouse.tx = this.mouse.ty = 0
         }
-        const size = () => this.resize()
+        //bilah alamat HP yang muncul/hilang tidak mengubah ukuran kanvas, jadi diabaikan
+        const size = () => {
+            const { w, h } = this.size
+            if (canvas.clientWidth !== w || canvas.clientHeight !== h) this.resize()
+        }
         window.addEventListener('pointermove', move, { passive: true })
         document.documentElement.addEventListener('pointerleave', leave)
         window.addEventListener('resize', size)
@@ -80,12 +89,39 @@ export class Director {
         this.shown = this.progress()
     }
 
-    //muat satu set lalu siapkan shader & teksturnya di kartu grafis, sedikit demi sedikit supaya layar tidak tersendat
-    async prepare(set: StageSet, l: Loader) {
-        await set.load(l, this.gl)
+    get set() {
+        return this.waiting ? null : (this.current?.set ?? null)
+    }
+
+    private cutAt(p: number) {
+        return this.cuts.find((c) => p <= c.b) ?? this.cuts[this.cuts.length - 1]
+    }
+
+    //set yang dibutuhkan posisi halaman sekarang
+    need() {
+        return this.cutAt(this.progress())?.set ?? null
+    }
+
+    //muat satu set lalu siapkan shader, tekstur, dan bentuknya di kartu grafis
+    //pelan = dicicil per bingkai supaya adegan yang sedang ditonton tidak tersendat
+    async prepare(set: StageSet, l: Loader, pelan = false) {
+        this.busy++
+        try {
+            await set.load(l, this.gl)
+            await this.siapkan(set, pelan)
+        } finally {
+            this.busy--
+        }
+    }
+
+    private async siapkan(set: StageSet, pelan: boolean) {
         const { x, y } = U.uRes.value
         set.setSize(x, y)
-        await this.gl.compileAsync(set.scene, this.camera)
+        //shader disusun untuk kanvas antara (bukan layar), supaya tidak disusun ulang saat pertama tampil
+        this.gl.setRenderTarget(this.kecil)
+        const susun = this.gl.compileAsync(set.scene, this.camera)
+        this.gl.setRenderTarget(null)
+        await susun
         const seen = new Set<Texture>()
         set.scene.traverse((o) => {
             const m = (o as Mesh).material as (Material & Record<string, unknown>) | undefined
@@ -99,20 +135,51 @@ export class Director {
             this.gl.initTexture(t)
             await new Promise((r) => setTimeout(r))
         }
+        if (pelan) await this.hangatkan(set)
         set.warm = true
     }
 
-    async prepareAll(l: Loader) {
-        for (const set of new Set(this.cuts.map((c) => c.set))) await this.prepare(set, l)
+    //gambar beberapa benda per bingkai ke kanvas kecil: bentuknya terkirim ke kartu grafis sebelum adegannya tampil
+    private async hangatkan(set: StageSet) {
+        const cam = new PerspectiveCamera(40, 1, set.near, set.far), o = createPose()
+        set.trackAt(0, false).sample(0, o)
+        cam.position.copy(o.pos)
+        cam.lookAt(o.look)
+        cam.updateMatrixWorld()
+        cam.layers.set(HANGAT)
+        const benda: Object3D[] = [], lampu: Object3D[] = []
+        set.scene.traverse((b) => {
+            if ((b as Light).isLight) lampu.push(b)
+            else if ((b as Mesh).geometry && b.visible) benda.push(b)
+        })
+        for (const q of lampu) q.layers.enable(HANGAT)
+        for (let i = 0; i < benda.length; i += 5) {
+            await new Promise((r) => requestAnimationFrame(r))
+            const grup = benda.slice(i, i + 5), cull = grup.map((b) => b.frustumCulled)
+            for (const b of grup) {
+                b.layers.enable(HANGAT)
+                b.frustumCulled = false
+            }
+            set.update({ t: 0, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
+            applyMood(set.mood)
+            this.gl.setRenderTarget(this.kecil)
+            this.gl.render(set.scene, cam)
+            this.gl.setRenderTarget(null)
+            grup.forEach((b, k) => {
+                b.layers.disable(HANGAT)
+                b.frustumCulled = cull[k]
+            })
+        }
+        for (const q of lampu) q.layers.disable(HANGAT)
     }
 
     resize() {
         const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight
+        const pr = Math.min(window.devicePixelRatio || 1, quality.dpr) * this.scale
         this.size = { w, h }
-        this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr) * this.scale)
+        this.gl.setPixelRatio(pr)
         this.gl.setSize(w, h, false)
         this.post.setSize(w, h)
-        const pr = this.gl.getPixelRatio()
         U.uRes.value.set(Math.floor(w * pr), Math.floor(h * pr))
         for (const c of this.cuts) c.set.setSize(U.uRes.value.x, U.uRes.value.y)
         this.camera.aspect = w / h
@@ -122,30 +189,56 @@ export class Director {
         const loop = (ms: number) => {
             this.raf = requestAnimationFrame(loop)
             this.before?.(ms)
-            const dt = Math.min(0.1, (ms - this.last) / 1000 || 0.016)
+            const jeda = (ms - this.last) / 1000 || 0.016
             this.last = ms
-            this.frame(dt)
-            this.adapt(dt)
+            this.frame(Math.min(0.1, jeda))
+            this.adapt(jeda)
         }
         this.raf = requestAnimationFrame(loop)
     }
 
-    //laptop yang tidak kuat: turunkan resolusi pelan-pelan sampai lancar
+    stop() {
+        cancelAnimationFrame(this.raf)
+    }
+
+    //laptop yang tidak kuat: resolusi diturunkan pelan-pelan sampai lancar.
+    //kalau ternyata tidak menolong (layar memang dibatasi 30 gambar per detik), dikembalikan
     private adapt(dt: number) {
-        if (this.frozen !== null || document.hidden) return
-        this.count++
-        if (dt > 0.024) this.slow++
-        if (this.count < 90) return
-        if (this.slow > 55 && this.scale > 0.55) {
-            this.scale *= 0.85
+        const u = this.ukur
+        if (this.frozen !== null || document.hidden || this.busy || this.waiting || dt > 0.25) {
+            u.n = u.jumlah = 0
+            return
+        }
+        if (u.jeda > 0) {
+            u.jeda--
+            return
+        }
+        u.n++
+        u.jumlah += dt
+        if (u.n < 75) return
+        const rata = u.jumlah / u.n
+        u.n = u.jumlah = 0
+        if (u.lama && rata > 0.0215 && rata > u.lama * 0.94) {
+            this.scale = u.skala
+            u.lama = 0
+            u.jeda = 900
+            this.resize()
+            return
+        }
+        u.lama = 0
+        if (rata > 0.0215 && this.scale > 0.62) {
+            u.lama = rata
+            u.skala = this.scale
+            u.jeda = 12
+            this.scale *= 0.84
             this.resize()
         }
-        this.count = this.slow = 0
     }
 
     jump() {
         this.shown = this.progress()
         this.mouse.x = this.mouse.y = 0
+        this.post.gelap = [...this.gelap]
     }
 
     frame(dt: number) {
@@ -153,19 +246,20 @@ export class Director {
         this.shown += (goal - this.shown) * (this.still ? 1 : 1 - Math.exp(-dt * 9))
         if (Math.abs(goal - this.shown) < 1e-5) this.shown = goal
         const p = this.shown
-        const cut = this.cuts.find((c) => p <= c.b) ?? this.cuts[this.cuts.length - 1]
-        if (!cut || !cut.set.ready) return
+        const cut = this.cutAt(p)
+        if (!cut) return
         this.current = cut
         this.time = this.frozen ?? this.time + dt
-        const t = cut.t0 + (cut.t1 - cut.t0) * Math.min(1, Math.max(0, (p - cut.a) / (cut.b - cut.a)))
-        this.draw(cut.set, t, dt)
+        this.t = cut.t0 + (cut.t1 - cut.t0) * Math.min(1, Math.max(0, (p - cut.a) / (cut.b - cut.a)))
+        this.waiting = !cut.set.warm
+        if (!this.waiting) this.draw(cut.set, this.t, dt)
         this.after?.(this)
     }
 
     //kamera untuk set & waktu tertentu
     aim(set: StageSet, t: number, dt: number) {
-        const cam = this.camera, o = this.pose
-        set.trackAt(t).sample(t, o)
+        const cam = this.camera, o = this.pose, a = this.size.w / this.size.h
+        set.trackAt(t, a < 1).sample(t, o)
         if (this.override) {
             o.pos.fromArray(this.override.p)
             o.look.fromArray(this.override.l)
@@ -174,8 +268,6 @@ export class Director {
             o.focus = this.override.f ?? 10
             o.roll = 0
         }
-        const a = this.size.w / this.size.h
-        set.reframe?.(o, a, t)
         cam.fov = lens(o.fov, a)
         cam.near = set.near
         cam.far = set.far
@@ -202,6 +294,9 @@ export class Director {
             cam.quaternion.multiply(qr)
         }
         if (o.roll) cam.quaternion.multiply(qr.setFromAxisAngle(fwd.set(0, 0, 1), o.roll))
+        //geser gambar tanpa memutar kamera (seperti lensa shift), supaya bangunan tidak tertutup tulisan
+        const [x, y, z] = this.override ? [0, 0, 1] : set.bingkai(t, a, o)
+        cam.setViewOffset(a, 1, (-(z - 1) / 2 - x * z) * a, -(z - 1) / 2 + y * z, a * z, z)
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
     }
@@ -209,8 +304,7 @@ export class Director {
     //gambar satu set ke tekstur dari kamera diam (dipakai layar monitor di kamar)
     snapshot(set: StageSet, t: number, to: WebGLRenderTarget, fov: number, aspect: number) {
         const cam = this.peek, o = this.peekPose
-        set.trackAt(t).sample(t, o)
-        set.reframe?.(o, this.size.w / this.size.h, t)
+        set.trackAt(t, this.size.w < this.size.h).sample(t, o)
         Object.assign(cam, { fov, aspect, near: set.near, far: set.far })
         cam.up.copy(UP)
         cam.position.copy(o.pos)
@@ -235,15 +329,16 @@ export class Director {
         set.update(f)
         applyMood(set.mood)
         set.mirror?.render(this.gl, set.scene, this.camera)
+        const k = 1 - Math.exp(-dt * 3.2)
+        this.gelap.forEach((g, i) => (this.post.gelap[i] += (g - this.post.gelap[i]) * k))
         this.post.render(set.scene, set.look, set.mood.sunDir, this.pose.focus, this.pose.bokeh, dt)
     }
 
     dispose() {
-        cancelAnimationFrame(this.raf)
+        this.stop()
+        this.kecil.dispose()
         for (const f of this.off) f()
         this.post.dispose()
         this.gl.dispose()
     }
 }
-
-export const BLACK = new Color(0, 0, 0)

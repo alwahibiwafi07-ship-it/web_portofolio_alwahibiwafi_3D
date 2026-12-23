@@ -4,23 +4,9 @@
         "role": "Fullstack Developer",
         "headline": "Fullstack developer asal Solok, Sumatera Barat, kini tinggal di Depok.",
         "summary": "Saya membangun aplikasi web utuh, dari database sampai tampilan.",
-        "summaryExample": "Contohnya aplikasi kasir dengan pembayaran QRIS dan aplikasi yang memakai AI.",
-        "tagline": "Alwahibi Wafi · Fullstack Developer · React, TypeScript, Node.js",
-        "coreStack": "React, TypeScript, Node.js",
-        "location": "Depok",
-        "origin": "Solok, Sumatera Barat",
         "status": "Baru menyelesaikan bootcamp dan magang di Dumbways Indonesia.",
-        "openTo": "Terbuka untuk posisi Junior Fullstack Developer, kerja penuh waktu (onsite/remote) maupun freelance.",
-        "languages": [
-            {
-                "name": "Indonesia",
-                "level": "aktif"
-            },
-            {
-                "name": "Inggris",
-                "level": "dasar"
-            }
-        ]
+        "location": "Depok, Jawa Barat",
+        "origin": "Solok, Sumatera Barat"
     },
     "seo": {
         "title": "Alwahibi Wafi — Fullstack Developer",
@@ -44,9 +30,24 @@
             "label": "GitHub",
             "text": "github.com/alwahibiwafi07-ship-it",
             "href": "https://github.com/alwahibiwafi07-ship-it"
+        },
+        {
+            "id": "instagram",
+            "label": "Instagram",
+            "text": "@alwahibi_wafi.official",
+            "href": "https://www.instagram.com/alwahibi_wafi.official/"
+        },
+        {
+            "id": "tiktok",
+            "label": "TikTok",
+            "text": "@alwahibiwafi.official",
+            "href": "https://www.tiktok.com/@alwahibiwafi.official"
         }
     ],
-    "cv": null,
+    "site": {
+        "label": "Versi biasa",
+        "href": "https://alwahibiwafi.vercel.app"
+    },
     "skills": {
         "mostUsed": [
             "TypeScript",
@@ -56,20 +57,6 @@
             "Node.js + Express",
             "Prisma",
             "PostgreSQL"
-        ],
-        "featured": [
-            "TypeScript",
-            "JavaScript",
-            "React",
-            "Next.js",
-            "Tailwind",
-            "Node.js",
-            "Express",
-            "Prisma",
-            "PostgreSQL",
-            "Docker",
-            "Git",
-            "AI API (Claude/Gemini)"
         ],
         "groups": [
             {
@@ -104,6 +91,7 @@
                     "Node.js",
                     "Express 5",
                     "REST API",
+                    "PostgreSQL",
                     "Prisma 7",
                     "JWT",
                     "bcrypt",
@@ -112,18 +100,11 @@
                 ]
             },
             {
-                "id": "database",
-                "label": "Database",
-                "items": [
-                    "PostgreSQL (Docker & Neon)",
-                    "SQLite"
-                ]
-            },
-            {
                 "id": "deploy",
-                "label": "Deploy / cloud",
+                "label": "Deploy & cloud",
                 "items": [
                     "Vercel",
+                    "Neon",
                     "GitHub Actions",
                     "Cloudflare Workers",
                     "Docker"
@@ -147,7 +128,6 @@
                 "items": [
                     "Git",
                     "GitHub",
-                    "Docker",
                     "Postman",
                     "pnpm"
                 ]
@@ -157,7 +137,7 @@
                 "label": "Desain",
                 "items": [
                     "Desain UI",
-                    "desain presentasi",
+                    "Desain presentasi",
                     "Canva"
                 ]
             }
@@ -201,12 +181,12 @@
             "live": false,
             "layers": {
                 "ui": {
-                    "text": "layar kasir + dashboard pemilik",
+                    "text": "Layar kasir + dashboard pemilik",
                     "detail": null
                 },
                 "database": {
                     "text": "PostgreSQL + Prisma 7",
-                    "detail": "tabel User, Category, Menu, Transaction, TransactionItem, StockLog, AiReport"
+                    "detail": "Tabel User, Category, Menu, Transaction, TransactionItem, StockLog, AiReport"
                 },
                 "backend": {
                     "text": "Express 5, JWT, bcrypt, Zod, Midtrans QRIS, Gemini API, Telegram Bot API",
@@ -217,22 +197,10 @@
                     "detail": null
                 },
                 "deploy": {
-                    "text": "belum online",
-                    "detail": "jalan di komputer, database di Docker"
+                    "text": "Belum online",
+                    "detail": "Jalan di komputer, database di Docker"
                 }
-            },
-            "facade": [
-                {
-                    "src": "textures/facade/awak-1.jpg",
-                    "alt": "Tangkapan layar kasir Awak Punyo: menu per kategori, pesanan makan di tempat dengan PB1 10 persen dan total tagihan (data contoh).",
-                    "kind": "screenshot"
-                },
-                {
-                    "src": "textures/facade/awak-2.jpg",
-                    "alt": "Tangkapan layar dashboard pemilik Awak Punyo: omzet hari ini, menu yang habis, menu terlaris, dan transaksi terbaru (data contoh).",
-                    "kind": "screenshot"
-                }
-            ]
+            }
         },
         "worldRoutinely": {
             "title": "Routinely",
@@ -260,12 +228,12 @@
             "live": true,
             "layers": {
                 "ui": {
-                    "text": "layar kalender, tambah jadwal pakai AI, paket langganan",
+                    "text": "Layar kalender, tambah jadwal pakai AI, paket langganan",
                     "detail": null
                 },
                 "database": {
                     "text": "PostgreSQL di Neon + Prisma 7",
-                    "detail": "tabel User, Session, Account, Jadwal, Kejadian, Langganan, Pembayaran"
+                    "detail": "Tabel User, Session, Account, Jadwal, Kejadian, Langganan, Pembayaran"
                 },
                 "backend": {
                     "text": "Next.js 16, Better Auth (login Google), Gemini API, Google Calendar API, Midtrans",
@@ -279,63 +247,8 @@
                     "text": "Vercel",
                     "detail": null
                 }
-            },
-            "facade": [
-                {
-                    "src": "textures/facade/routinely-1.jpg",
-                    "alt": "Tangkapan layar halaman depan Routinely: kalimat sehari-hari diubah AI menjadi draf jadwal.",
-                    "kind": "screenshot"
-                },
-                {
-                    "src": "textures/facade/routinely-2.jpg",
-                    "alt": "Tiga tangkapan layar aplikasi Routinely: AI membuat draf jadwal dari kalimat \"bayar kos tanggal 1 jam 4 sore\", jadwal tersimpan ke Google Calendar, lalu tampil di kalender.",
-                    "kind": "screenshot"
-                }
-            ]
-        }
-    },
-    "botWa": {
-        "title": "Bot WhatsApp terintegrasi AI",
-        "description": null,
-        "period": "Des 2026",
-        "context": null,
-        "problem": "Membalas chat WhatsApp satu per satu memakan waktu, misalnya untuk layanan pelanggan toko.",
-        "solution": "Server menerima pesan WhatsApp lewat webhook Bird, bertanya ke Claude, lalu mengirim balasannya.",
-        "solutionPoints": [],
-        "result": "Bot membalas otomatis dan mengingat percakapan per nomor. Pesan palsu ditolak (verifikasi tanda tangan webhook), kiriman dobel diabaikan, dan jawaban panjang dipecah sesuai batas WhatsApp.",
-        "tech": [
-            "Node.js",
-            "Claude API",
-            "Bird API (webhook)"
-        ],
-        "links": {
-            "demo": null,
-            "github": null
-        },
-        "live": false,
-        "layers": {
-            "ui": {
-                "text": "diagram alur pesan",
-                "detail": null
-            },
-            "database": {
-                "text": "tidak ada",
-                "detail": "riwayat chat per nomor disimpan di RAM"
-            },
-            "backend": {
-                "text": "Node.js, webhook Bird (cek tanda tangan), Claude API",
-                "detail": null
-            },
-            "frontend": {
-                "text": "tidak ada",
-                "detail": "lewat chat WhatsApp"
-            },
-            "deploy": {
-                "text": "belum online",
-                "detail": "komputer + tunnel (cloudflared/ngrok)"
             }
-        },
-        "facade": []
+        }
     },
     "experience": [
         {
@@ -343,12 +256,12 @@
             "role": "Fullstack Developer Intern",
             "org": "Dumbways Indonesia",
             "place": "Tangerang Selatan",
-            "period": "November – 11 Desember 2026",
+            "period": "November – 4 Desember 2026",
             "short": "Magang Dumbways",
             "points": [
-                "Membangun aplikasi web fullstack (React, TypeScript, Express, Prisma, PostgreSQL) di bawah bimbingan mentor",
-                "Mengerjakan dari desain antarmuka, REST API, sampai menyambungkan frontend dan backend",
-                "Version control dengan Git & GitHub"
+                "Membangun aplikasi web fullstack (React, TypeScript, Express, Prisma, PostgreSQL) di bawah bimbingan mentor.",
+                "Mengerjakan dari desain antarmuka, REST API, sampai menyambungkan frontend dan backend.",
+                "Version control dengan Git & GitHub."
             ]
         }
     ],
@@ -368,7 +281,7 @@
             "kind": "sekolah",
             "name": "SMA Negeri 3 Kota Solok",
             "org": null,
-            "place": null,
+            "place": "Kota Solok",
             "period": "2023 – 2026",
             "detail": null,
             "short": null
@@ -394,15 +307,17 @@
             "short": null
         }
     ],
-    "selfTaught": "Sebelum bootcamp: belajar pemrograman secara otodidak.",
+    "selfTaught": "Sebelum bootcamp, saya belajar pemrograman secara otodidak.",
     "certificates": [
         {
-            "title": "Sertifikat Kelulusan Bootcamp Fullstack Developer Dumbways (Batch 69)",
+            "title": "Sertifikat Kelulusan Bootcamp Fullstack Developer",
+            "issuer": "Dumbways Indonesia · Batch 69",
             "file": "sertifikat-bootcamp-dumbways.jpg"
         }
     ],
     "origin": {
-        "hometown": "Solok",
+        "title": "Dari Solok ke Depok",
+        "text": "Menamatkan SMA di Solok, Sumatera Barat, saya merantau ke Depok untuk menekuni pengembangan perangkat lunak secara serius.",
         "region": "Sumatera Barat",
         "places": [
             {
@@ -469,87 +384,77 @@
             "magang"
         ]
     },
+    "credits": [
+        {
+            "what": "Bentuk pegunungan dan pulau",
+            "source": "Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1)",
+            "url": "https://registry.opendata.aws/terrain-tiles/",
+            "author": "Tilezen / AWS Open Data",
+            "license": "data terbuka"
+        },
+        {
+            "what": "Langit, tekstur, dan perabot",
+            "source": "Poly Haven",
+            "url": "https://polyhaven.com",
+            "author": "Poly Haven",
+            "license": "CC0"
+        }
+    ],
     "ui": {
         "hero": {
-            "prompt": "$ whoami",
             "originPrefix": "asal",
-            "scrollHint": "Gulir untuk mulai menjelajah"
+            "scrollHint": "Gulir untuk masuk"
         },
         "loader": {
-            "status": "memuat dunia 3D"
+            "status": "Menyiapkan dunia",
+            "slow": "Menyiapkan adegan berikutnya",
+            "failed": "Perangkat ini belum bisa menampilkan versi 3D. Isi lengkapnya ada di versi biasa."
         },
         "world": {
-            "buildLog": "Lapisan stack",
+            "count": "Proyek",
+            "of": "dari",
             "problem": "Masalah",
             "solution": "Solusi",
             "result": "Hasil",
             "tech": "Tech stack",
-            "demo": "Demo",
-            "github": "GitHub",
-            "live": "online",
-            "notLive": "belum online"
+            "demo": "Buka demo",
+            "github": "Lihat kode",
+            "live": "Online",
+            "notLive": "Belum online",
+            "layers": "Lapisan aplikasi"
         },
         "layers": {
-            "ui": {
-                "cmd": "ui",
-                "name": "Desain UI",
-                "stage": "blueprint"
-            },
-            "database": {
-                "cmd": "database",
-                "name": "Database",
-                "stage": "fondasi"
-            },
-            "backend": {
-                "cmd": "backend",
-                "name": "Backend/API",
-                "stage": "rangka"
-            },
-            "frontend": {
-                "cmd": "frontend",
-                "name": "Frontend",
-                "stage": "fasad"
-            },
-            "deploy": {
-                "cmd": "deploy",
-                "name": "Deploy",
-                "stage": "lampu menyala"
-            }
+            "ui": "Desain UI",
+            "database": "Database",
+            "backend": "Backend/API",
+            "frontend": "Frontend",
+            "deploy": "Deploy"
         },
         "skills": {
-            "label": "skill",
             "title": "Skill & tech stack",
             "mostUsed": "Paling sering dipakai"
         },
-        "ai": {
-            "label": "ai · kartu proyek"
-        },
         "about": {
-            "label": "tentang",
             "title": "Tentang saya",
             "experience": "Pengalaman",
             "education": "Pendidikan",
-            "certificates": "Sertifikat",
-            "languages": "Bahasa",
-            "soon": "segera hadir"
+            "certificates": "Sertifikat"
         },
         "origin": {
-            "label": "asal",
-            "title": "Asal saya",
-            "places": "Tempat ikonik",
             "timeline": "Perjalanan"
         },
         "contact": {
-            "label": "kontak",
-            "title": "Mari bekerja sama",
-            "location": "domisili"
+            "title": "Mari terhubung.",
+            "location": "Domisili",
+            "credits": "Kredit foto & data",
+            "close": "Tutup"
         },
         "nav": {
             "label": "Navigasi situs",
-            "progress": "Progres perjalanan",
-            "goTo": "Loncat ke",
+            "progress": "Bagian perjalanan",
+            "home": "Kembali ke awal",
             "stops": {
-                "hero": "Kamar",
+                "hero": "Awal",
                 "worldAwak": "Awak Punyo",
                 "worldRoutinely": "Routinely",
                 "tunnel": "Skill",
@@ -557,14 +462,9 @@
                 "origin": "Asal",
                 "contact": "Kontak"
             },
-            "menu": {
-                "open": "Menu",
-                "close": "Tutup menu",
-                "projects": "Proyek",
-                "about": "Tentang",
-                "contact": "Kontak",
-                "cv": "Versi biasa / CV"
-            },
+            "open": "Buka menu",
+            "close": "Tutup menu",
+            "projects": "Proyek",
             "skip": "Lewati perjalanan"
         },
         "newTab": "(membuka tab baru)"

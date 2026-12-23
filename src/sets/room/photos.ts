@@ -1,6 +1,6 @@
 import { BufferAttribute, CanvasTexture, SRGBColorSpace, type BufferGeometry } from 'three'
 import { profile } from '../../data/profile'
-import { loadFonts, SANS } from '../../ui/screens/draw'
+import { loadFonts, SANS } from '../../engine/draw'
 import data from './data.json'
 
 //semua foto di dinding digabung jadi satu gambar: sertifikat, foto profil, 5 polaroid + tulisannya

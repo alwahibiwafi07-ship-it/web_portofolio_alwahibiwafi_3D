@@ -41,7 +41,7 @@ export const createLook = (o: Partial<Look> = {}): Look => ({
     bloom: 0.5,
     bloomFrom: 1,
     vignette: 0.35,
-    grain: 0.035,
+    grain: 0.016,
     rays: 0,
     ao: 1.6,
     aoRadius: 0.8,
@@ -66,17 +66,22 @@ export abstract class StageSet {
 
     protected abstract build(l: Loader, gl: WebGLRenderer): Promise<void>
     abstract update(f: Frame): void
-    //penyesuaian kamera untuk layar tegak (opsional)
-    reframe?(pose: Pose, aspect: number, t: number): void
+    //letak gambar di layar: x digeser ke kanan, y ke atas (bagian dari layar), z dijauhkan (1 = tetap)
+    bingkai(_t: number, _aspect: number, _pose: Pose): [number, number, number] {
+        return [0, 0, 1]
+    }
 
     //pengali goyangan & geseran kamera di waktu t (0 = diam)
     calm(_t: number) {
         return 1
     }
 
+    //jalur kamera untuk layar tegak (HP), kalau bidikannya harus berbeda
+    tegak: Track | null = null
+
     //set dengan lebih dari satu jalur kamera menimpa ini
-    trackAt(_t: number): Track {
-        return this.track
+    trackAt(_t: number, tegak: boolean): Track {
+        return (tegak && this.tegak) || this.track
     }
 
     load(l: Loader, gl: WebGLRenderer): Promise<void> {

@@ -13,7 +13,7 @@ import { createMountainMaterial } from '../../fx/Mountain'
 import { LEAF, scatter, worldly, type Spot } from '../../fx/Props'
 import { Sky } from '../../fx/Sky'
 import { GLSL_COMMON, shared, type Mood } from '../../fx/uniforms'
-import { WORLD_PHASES } from '../../scene/journey'
+import { WORLD_PHASES } from '../../film/journey'
 import { bedPoint, BEDS, createYard, LAMPS, landY, YARD } from './pave'
 import { createTotems } from './totem'
 import { createTower } from './tower'
@@ -45,6 +45,21 @@ export class Plaza extends StageSet {
         { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
         { t: I.start + 0.09, p: [-27, 1.75, 50], l: [-15.3, 11, -1.2], fov: 41 },
         { t: I.end - 0.02, p: [-27.35, 1.9, 50.2], l: [-15.7, 11, -1.2], fov: 41 },
+        { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
+        { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
+        { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
+    ])
+    //layar tegak: ponsel di tengah, menara menjulang tepat di belakangnya
+    override tegak = new Track([
+        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33, f: 60 },
+        { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
+        { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
+        { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },
+        { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
+        { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
+        { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
+        { t: I.start + 0.09, p: [-26.8, 1.75, 50.3], l: [0, 11, 0], fov: 41 },
+        { t: I.end - 0.02, p: [-27.2, 1.85, 50.9], l: [0, 11, 0], fov: 41 },
         { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
         { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
         { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
@@ -188,6 +203,19 @@ export class Plaza extends StageSet {
 
         this.tower.set(v, k, jam(v, k))
         this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), lerp(0.8, 0.74, k))
+    }
+
+    get anchors() {
+        return this.tower.anchors
+    }
+
+    //selama dibangun: menara di kanan & tulisan di kiri. layar tegak: menara di atas, tulisan di bawah
+    override bingkai(t: number, aspect: number): [number, number, number] {
+        const baca = smooth(I.start, I.start + 0.07, t), akhir = 1 - smooth(0.9, 0.94, t)
+        const k = smooth(0.03, 0.13, t) * (1 - baca)
+        if (aspect < 1) return [0, 0.15 * k + 0.18 * baca * akhir, 1 - 0.12 * k]
+        const sempit = Math.max(0, 1.75 / aspect - 1)
+        return [0.14 * k, 0, 1 + (0.06 + sempit * 0.5) * k]
     }
 
     update(f: Frame) {
