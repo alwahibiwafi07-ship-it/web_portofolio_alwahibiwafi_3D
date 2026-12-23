@@ -344,11 +344,13 @@ void main() {
         const t = f.time
         const nyala = this.led.geometry.getAttribute('nyala') as BufferAttribute
         const nb = this.bulbs.geometry.getAttribute('nyala') as BufferAttribute
+        const judul = 1 - smooth(SIGN_PHASE.start - 0.02, SIGN_PHASE.start + 0.05, f.t)
         for (let i = 0; i < NA; i++) {
             //menyala satu per satu di depan kamera, sedikit berkedip saat baru hidup
             const s = (i + 0.5) * STEP, k = clamp((this.camS + 25 - s) / 5)
             const kedip = k > 0.02 && k < 0.98 ? 0.55 + 0.45 * Math.sign(Math.sin(t * 38 + i * 3) + Math.sin(t * 61 + i)) : 1
-            const v = f.still ? (k > 0 ? 1 : 0) : smooth(0, 1, k) * kedip
+            //selama judul tampil, lampu yang lewat di belakang tulisan dibiarkan redup
+            const v = (f.still ? (k > 0 ? 1 : 0) : smooth(0, 1, k) * kedip) * (1 - 0.95 * judul * smooth(3.6, 2.4, s - this.camS))
             this.arch[i] = v
             nyala.setX(i, v)
             nb.setX(i, v)

@@ -197,7 +197,9 @@ export class Room extends StageSet {
             const awal = 1 - smooth(0.4, 0.8, t)
             return t < 1 ? [-0.09 * awal, 0.11 * awal, 1 - 0.1 * awal] : [0, 0.24 * smooth(1.19, 1.28, t) - 0.05 * k, 1]
         }
-        return [0.115 * k, 0.015 * k, 1 + 0.12 * k]
+        //layar 4:3: dijauhkan sedikit supaya bingkai foto & peta tidak terpotong
+        const sempit = Math.max(0, 1.75 / aspect - 1) * smooth(1.2, 1.3, t) * (1 - k)
+        return [0.115 * k, 0.015 * k, 1 + 0.12 * k + 0.45 * sempit]
     }
 
     override setSize(w: number, h: number) {
@@ -485,7 +487,11 @@ void main() {
         const malam = f.t < 1
         const ada = malam && f.t > 0.6 && this.intip(f)
         const dunia = ada ? smooth(0.66, 0.88, f.t) : 0
-        if (f.t < 0.5) this.segar = false
+        if (f.t < 0.5) {
+            //dunia di balik layar digambar sekali begitu siap, supaya tidak tersendat saat jendelanya terbuka
+            if (malam && !this.rt && this.world?.warm) this.intip(f)
+            this.segar = false
+        }
         this.suasana(f.t, dunia)
         //menjelang menembus layar, setelan gambar berpindah ke setelan dunia di dalamnya
         if (ada) mixLook(this.look, this.world!.look, smooth(0.78, 0.985, f.t))

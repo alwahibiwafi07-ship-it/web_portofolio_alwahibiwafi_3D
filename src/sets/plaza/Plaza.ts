@@ -221,7 +221,7 @@ export class Plaza extends StageSet {
         const k = smooth(0.03, 0.13, t) * (1 - baca)
         if (aspect < 1) return [0, 0.15 * k + 0.18 * baca * akhir, 1 - 0.12 * k]
         const sempit = Math.max(0, 1.75 / aspect - 1)
-        return [0.14 * k, 0, 1 + (0.06 + sempit * 0.5) * k]
+        return [0.14 * k - (0.012 + 0.08 * sempit) * baca * akhir, 0, 1 + (0.06 + sempit * 0.5) * k + (0.05 + 0.7 * sempit) * baca * akhir]
     }
 
     update(f: Frame) {

@@ -27,7 +27,7 @@ import {
     type Texture,
     type WebGLRenderer,
 } from 'three'
-import { quality } from '../engine/quality'
+import { quality, reducedMotion } from '../engine/quality'
 import type { Look } from '../engine/StageSet'
 
 const VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`
@@ -243,6 +243,7 @@ export class Post {
     private akhirBuram: EffectPass | null = null
     private film = new FilmEffect()
     private frame = 0
+    private diam = reducedMotion()
 
     constructor(
         private gl: WebGLRenderer,
@@ -299,7 +300,8 @@ export class Post {
         const depan = sunDir.dot(this.camera.getWorldDirection(new Vector3()))
         this.film.sun.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5)
         this.film.rayAmount = look.rays * Math.max(0, Math.min(1, (depan - 0.35) * 2.5))
-        this.film.apply(look, (this.frame++ % 97) * 0.731, this.gelap)
+        if (!this.diam) this.frame++
+        this.film.apply(look, (this.frame % 97) * 0.731, this.gelap)
         this.composer.render(dt)
     }
 

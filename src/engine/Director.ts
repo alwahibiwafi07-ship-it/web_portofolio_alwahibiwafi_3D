@@ -25,7 +25,7 @@ export class Director {
     private cuts: Cut[] = []
     private raf = 0
     private last = 0
-    private time = 0
+    private time = 12
     private shown = 0 //progres yang sedang diperlihatkan (diperhalus)
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
@@ -266,7 +266,8 @@ export class Director {
         const cut = this.cutAt(p)
         if (!cut) return
         this.current = cut
-        this.time = this.frozen ?? this.time + dt
+        //"kurangi gerakan": air, daun, dan burung ikut diam
+        this.time = this.frozen ?? this.time + (this.still ? 0 : dt)
         this.t = cut.t0 + (cut.t1 - cut.t0) * Math.min(1, Math.max(0, (p - cut.a) / (cut.b - cut.a)))
         this.waiting = !cut.set.warm
         if (!this.waiting) this.draw(cut.set, this.t, dt)
