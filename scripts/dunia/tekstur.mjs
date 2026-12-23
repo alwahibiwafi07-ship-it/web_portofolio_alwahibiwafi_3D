@@ -21,8 +21,6 @@ const DAFTAR = {
     kelapa: ['palm_bark', 512, 55],
     ijuk: ['thatch_roof_angled', 1024, 58],
     kayu: ['dark_wooden_planks', 1024, 55],
-    papan: ['weathered_brown_planks', 1024, 55],
-    paving: ['patterned_paving', 1024, 58],
     granit: ['granite_tile', 1024, 55],
     ubin: ['large_grey_tiles', 1024, 55],
     tebing: ['rock_face_03', 1024, 52],
