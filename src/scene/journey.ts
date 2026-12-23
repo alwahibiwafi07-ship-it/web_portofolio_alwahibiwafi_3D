@@ -81,8 +81,8 @@ export function isWorld(id: SegmentId): id is WorldId {
 //arrive = kamera tiba, build = 5 lapisan dibangun, info = jeda baca panel info, depart = pindah ke dunia berikutnya
 export const WORLD_PHASES = {
     arrive: { start: 0, end: 0.12 },
-    build: { start: 0.12, end: 0.7 },
-    info: { start: 0.7, end: 0.9 },
+    build: { start: 0.12, end: 0.6 },
+    info: { start: 0.6, end: 0.9 },
     depart: { start: 0.9, end: 1 },
 } as const satisfies Record<string, Range>
 

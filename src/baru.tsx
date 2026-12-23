@@ -1,0 +1,35 @@
+//halaman uji mesin baru (sementara)
+import { Loader } from './engine/assets'
+import { Director } from './engine/Director'
+import { Valley } from './sets/valley/Valley'
+
+const canvas = document.createElement('canvas')
+canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block'
+document.body.style.cssText = 'margin:0;background:#000'
+document.body.append(canvas)
+
+let p = 0
+const d = new Director(canvas, () => p)
+const l = new Loader()
+const set = new Valley()
+d.setCuts([{ set, a: 0, b: 1, t0: 0, t1: 1 }])
+const t0 = performance.now()
+const ready = d.prepare(set, l).then(() => {
+    d.resize()
+    d.start()
+    console.log('siap', Math.round(performance.now() - t0), 'ms')
+})
+Object.assign(window, {
+    __film: {
+        d,
+        ready,
+        set: (v: number) => {
+            p = v
+            d.jump()
+        },
+        pose: (o: Director['override']) => {
+            d.override = o
+        },
+        info: () => ({ calls: d.gl.info.render.calls, tris: d.gl.info.render.triangles }),
+    },
+})

@@ -1,0 +1,88 @@
+import { Color, Scene, type PerspectiveCamera, type WebGLRenderer } from 'three'
+import type { Loader } from './assets'
+import type { Director } from './Director'
+import type { Pose, Track } from './Track'
+import type { Mirror } from '../fx/Mirror'
+import { createMood, type Mood } from '../fx/uniforms'
+
+//satu "set film": punya scene, jalur kamera, suasana, dan setelan gambar sendiri
+export type Frame = {
+    t: number //0..1 di jalur kamera set ini
+    dt: number
+    time: number
+    camera: PerspectiveCamera
+    still: boolean //pengunjung memilih "kurangi gerakan"
+    director: Director
+}
+
+export type Look = {
+    exposure: number
+    contrast: number
+    saturation: number
+    shadows: Color //pewarna bagian gelap
+    highlights: Color //pewarna bagian terang
+    bloom: number
+    bloomFrom: number //mulai bersinar di kecerahan ini
+    vignette: number
+    grain: number
+    rays: number
+    ao: number
+    aoRadius: number
+    fade: number //0..1 tertutup warna
+    fadeColor: Color
+}
+
+export const createLook = (o: Partial<Look> = {}): Look => ({
+    exposure: 1,
+    contrast: 1,
+    saturation: 1,
+    shadows: new Color(0, 0, 0),
+    highlights: new Color(1, 1, 1),
+    bloom: 0.5,
+    bloomFrom: 1,
+    vignette: 0.35,
+    grain: 0.035,
+    rays: 0,
+    ao: 1.6,
+    aoRadius: 0.8,
+    fade: 0,
+    fadeColor: new Color(0, 0, 0),
+    ...o,
+})
+
+export abstract class StageSet {
+    readonly scene = new Scene()
+    readonly mood: Mood = createMood()
+    readonly look: Look = createLook()
+    mirror: Mirror | null = null
+    near = 0.1
+    far = 6000
+    ready = false //berkas sudah termuat
+    warm = false //sudah siap di kartu grafis
+    loading: Promise<void> | null = null
+    parallax = 0.35 //geser kamera mengikuti mouse (meter)
+    handheld = 1 //kuat goyangan halus kamera genggam
+    abstract track: Track
+
+    protected abstract build(l: Loader, gl: WebGLRenderer): Promise<void>
+    abstract update(f: Frame): void
+    //penyesuaian kamera untuk layar tegak (opsional)
+    reframe?(pose: Pose, aspect: number): void
+
+    //set dengan lebih dari satu jalur kamera menimpa ini
+    trackAt(_t: number): Track {
+        return this.track
+    }
+
+    load(l: Loader, gl: WebGLRenderer): Promise<void> {
+        this.loading ??= this.build(l, gl).then(() => {
+            this.ready = true
+        })
+        return this.loading
+    }
+
+    //ukuran layar berubah (piksel sebenarnya)
+    setSize(w: number, h: number) {
+        this.mirror?.setSize(w, h)
+    }
+}
