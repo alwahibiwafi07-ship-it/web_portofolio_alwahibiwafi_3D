@@ -60,6 +60,7 @@ export class Director {
         this.gl.shadowMap.enabled = true
         this.gl.shadowMap.type = PCFShadowMap
         this.gl.info.autoReset = false
+        this.gl.debug.checkShaderErrors = import.meta.env.DEV //pemeriksaan shader hanya perlu saat pengembangan
         this.camera.layers.enable(1)
         this.peek.layers.enable(1)
         this.post = new Post(this.gl, this.camera, new Scene())
