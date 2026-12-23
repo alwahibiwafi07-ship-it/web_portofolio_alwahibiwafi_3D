@@ -209,6 +209,9 @@ class Piece:
                         ua, va = (a, d) if a == L or (d != L and s[a] >= s[d]) else (d, a)
                         w = 0.094 * min(1.0, s[va] / 0.24)
                         t = (p[ua] / 2.2 + off[0], lapisan * 0.1115 + 0.008 + (p[va] / max(s[va], 1e-6) + 0.5) * w)
+                    elif isinstance(uv, tuple):  # ('serat', ulang per meter): serat tekstur (sumbu v) searah sisi terpanjang
+                        ua, va = (a, d) if a == L or (d != L and s[a] >= s[d]) else (d, a)
+                        t = (p[va] * uv[1] + off[0], p[ua] * uv[1] + off[1])
                     else:
                         ua, va = (a, d) if ax != 0 else (d, a)
                         if ax == 2:

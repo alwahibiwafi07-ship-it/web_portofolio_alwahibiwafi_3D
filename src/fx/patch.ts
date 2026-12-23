@@ -17,6 +17,7 @@ export type Slots = {
     fEmissive?: string //boleh mengubah totalEmissiveRadiance
     fLight?: string //setelah cahaya dihitung: reflectedLight
     fEnd?: string //boleh mengubah gl_FragColor sebelum kabut
+    fEdit?: (src: string) => string //ubah seluruh naskah fragment (paling akhir)
     fog?: boolean //default ya
 }
 
@@ -52,7 +53,7 @@ function inject(sh: WebGLProgramParametersWithUniforms, s: Slots) {
     if (s.fLight) f = put(f, 'aomap_fragment', s.fLight)
     const end = (s.fEnd ?? '') + (s.fog === false ? '' : '\ngl_FragColor.rgb = applyFog(gl_FragColor.rgb, cameraPosition, vWPos);\n')
     f = put(f, 'opaque_fragment', end)
-    sh.fragmentShader = f
+    sh.fragmentShader = s.fEdit ? s.fEdit(f) : f
 }
 
 export function patch<T extends Material>(mat: T, slots: Slots): T {

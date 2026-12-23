@@ -30,10 +30,12 @@ export class EnvMix {
     private levels: number
     private last = -1
 
-    constructor(private gl: WebGLRenderer, a: DataTexture, b: DataTexture) {
+    //a & b: foto panorama, atau hasil pmrem yang sudah jadi (kamar memotret dirinya sendiri)
+    constructor(private gl: WebGLRenderer, a: DataTexture | WebGLCubeRenderTarget, b: DataTexture | WebGLCubeRenderTarget, wadah?: WebGLCubeRenderTarget) {
         const pm = new PMREMGenerator(gl)
-        const A = pm.fromEquirectangular(a), B = pm.fromEquirectangular(b)
-        this.target = pm.fromEquirectangular(a) //wadah dengan bentuk yang sama persis
+        const jadi = (t: DataTexture | WebGLCubeRenderTarget) => ((t as DataTexture).isDataTexture ? pm.fromEquirectangular(t as DataTexture) : (t as WebGLCubeRenderTarget))
+        const A = jadi(a), B = jadi(b)
+        this.target = wadah ?? pm.fromEquirectangular(a as DataTexture) //wadah dengan bentuk yang sama persis
         pm.dispose()
         this.levels = this.target.texture.mipmaps?.length ?? 1
         this.cam = new CubeCamera(1, 10, this.target)
