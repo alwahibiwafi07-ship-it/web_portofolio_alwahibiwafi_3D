@@ -67,7 +67,12 @@ export abstract class StageSet {
     protected abstract build(l: Loader, gl: WebGLRenderer): Promise<void>
     abstract update(f: Frame): void
     //penyesuaian kamera untuk layar tegak (opsional)
-    reframe?(pose: Pose, aspect: number): void
+    reframe?(pose: Pose, aspect: number, t: number): void
+
+    //pengali goyangan & geseran kamera di waktu t (0 = diam)
+    calm(_t: number) {
+        return 1
+    }
 
     //set dengan lebih dari satu jalur kamera menimpa ini
     trackAt(_t: number): Track {

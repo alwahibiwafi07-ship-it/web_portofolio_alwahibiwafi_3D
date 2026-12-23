@@ -1,7 +1,8 @@
-import { Color, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget, type Material, type Mesh, type Texture } from 'three'
+import { Color, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type WebGLRenderTarget, type Material, type Mesh, type Texture } from 'three'
 import { applyMood, U } from '../fx/uniforms'
 import { Post } from '../fx/Post'
 import type { Loader } from './assets'
+import { lens } from './lens'
 import { quality, reducedMotion } from './quality'
 import type { Frame, StageSet } from './StageSet'
 import { createPose } from './Track'
@@ -17,6 +18,8 @@ export class Director {
     readonly gl: WebGLRenderer
     readonly camera = new PerspectiveCamera(38, 1, 0.1, 6000)
     readonly pose = createPose()
+    private peek = new PerspectiveCamera()
+    private peekPose = createPose()
     private post: Post
     private cuts: Cut[] = []
     private raf = 0
@@ -49,6 +52,7 @@ export class Director {
         this.gl.shadowMap.type = PCFShadowMap
         this.gl.info.autoReset = false
         this.camera.layers.enable(1)
+        this.peek.layers.enable(1)
         this.post = new Post(this.gl, this.camera, new Scene())
         this.resize()
 
@@ -96,6 +100,10 @@ export class Director {
             await new Promise((r) => setTimeout(r))
         }
         set.warm = true
+    }
+
+    async prepareAll(l: Loader) {
+        for (const set of new Set(this.cuts.map((c) => c.set))) await this.prepare(set, l)
     }
 
     resize() {
@@ -166,29 +174,28 @@ export class Director {
             o.focus = this.override.f ?? 10
             o.roll = 0
         }
-        //layar tegak (HP): sudut pandang dilebarkan
         const a = this.size.w / this.size.h
-        const lebar = a < 1.25 ? Math.min(1.75, (1.25 / a) ** 0.6) : 1
-        cam.fov = (Math.atan(Math.tan((o.fov * Math.PI) / 360) * lebar) * 360) / Math.PI
+        set.reframe?.(o, a, t)
+        cam.fov = lens(o.fov, a)
         cam.near = set.near
         cam.far = set.far
         cam.up.copy(UP)
         cam.position.copy(o.pos)
-        set.reframe?.(o, a)
         cam.lookAt(o.look)
 
         const m = this.mouse
         const k = 1 - Math.exp(-dt * 3)
         m.x += (m.tx - m.x) * k
         m.y += (m.ty - m.y) * k
-        const amp = set.parallax
+        const diam = this.override ? 1 : set.calm(t)
+        const amp = set.parallax * diam
         right.set(1, 0, 0).applyQuaternion(cam.quaternion)
         up.set(0, 1, 0).applyQuaternion(cam.quaternion)
         cam.position.addScaledVector(right, m.x * amp).addScaledVector(up, m.y * amp * 0.6)
         cam.lookAt(o.look)
         //napas kamera genggam: sangat halus
         if (!this.still && !this.override) {
-            const s = this.time, g = set.handheld
+            const s = this.time, g = set.handheld * diam
             qr.setFromAxisAngle(UP, (Math.sin(s * 0.43) + 0.6 * Math.sin(s * 0.97 + 1.3)) * 0.0011 * g)
             cam.quaternion.multiply(qr)
             qr.setFromAxisAngle(right.set(1, 0, 0), (Math.sin(s * 0.57 + 2) + 0.5 * Math.sin(s * 1.21)) * 0.0009 * g)
@@ -197,6 +204,27 @@ export class Director {
         if (o.roll) cam.quaternion.multiply(qr.setFromAxisAngle(fwd.set(0, 0, 1), o.roll))
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
+    }
+
+    //gambar satu set ke tekstur dari kamera diam (dipakai layar monitor di kamar)
+    snapshot(set: StageSet, t: number, to: WebGLRenderTarget, fov: number, aspect: number) {
+        const cam = this.peek, o = this.peekPose
+        set.trackAt(t).sample(t, o)
+        set.reframe?.(o, this.size.w / this.size.h, t)
+        Object.assign(cam, { fov, aspect, near: set.near, far: set.far })
+        cam.up.copy(UP)
+        cam.position.copy(o.pos)
+        cam.lookAt(o.look)
+        cam.updateProjectionMatrix()
+        cam.updateMatrixWorld()
+        set.update({ t, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
+        applyMood(set.mood)
+        set.mirror?.render(this.gl, set.scene, cam)
+        const old = this.gl.getRenderTarget()
+        this.gl.setRenderTarget(to)
+        this.gl.clear()
+        this.gl.render(set.scene, cam)
+        this.gl.setRenderTarget(old)
     }
 
     private draw(set: StageSet, t: number, dt: number) {
@@ -219,4 +247,3 @@ export class Director {
 }
 
 export const BLACK = new Color(0, 0, 0)
-export type { WebGLRenderTarget }

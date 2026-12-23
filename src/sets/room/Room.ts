@@ -4,6 +4,10 @@ import {
     DirectionalLight,
     DoubleSide,
     FrontSide,
+    HalfFloatType,
+    LinearFilter,
+    LinearMipmapLinearFilter,
+    Matrix4,
     Mesh,
     MeshBasicMaterial,
     MeshStandardMaterial,
@@ -12,6 +16,7 @@ import {
     PlaneGeometry,
     ShaderMaterial,
     Vector3,
+    WebGLRenderTarget,
     type BufferGeometry,
     type Object3D,
     type Texture,
@@ -20,11 +25,12 @@ import {
 } from 'three'
 import type { Loader } from '../../engine/assets'
 import { toFloat } from '../../engine/geom'
+import { lens } from '../../engine/lens'
 import { quality } from '../../engine/quality'
-import { StageSet, type Frame } from '../../engine/StageSet'
+import { StageSet, type Frame, type Look } from '../../engine/StageSet'
 import { Track } from '../../engine/Track'
 import { EnvMix } from '../../fx/EnvMix'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, shared, U } from '../../fx/uniforms'
 import { createBeam, createDust, createSteam } from './air'
 import data from './data.json'
 import { L, roomMaterial, type RoomMat } from './light'
@@ -71,6 +77,26 @@ const BAHAN: Record<string, Bahan> = {
 }
 
 const WAKTU = { malam: 2 + 21 / 60, pagi: 5 + 52 / 60 } //jam weker di meja
+//letak jam weker, sama dengan scripts/dunia/kamar-benda.mjs
+const WEKER = { p: new Vector3(0.14, 0.75, 0.2), putar: (24 * Math.PI) / 180, s: 0.86 }
+const HADAP = new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), WEKER.putar)
+const KANAN = new Vector3(1, 0, 0).applyAxisAngle(new Vector3(0, 1, 0), WEKER.putar)
+const POROS = new Vector3(0, 0.063, 0.024).multiplyScalar(WEKER.s).applyAxisAngle(new Vector3(0, 1, 0), WEKER.putar).add(WEKER.p)
+const putar = new Matrix4(), geser = new Matrix4()
+
+//arah jarum di berkas aslinya: ujung terjauh dari poros, dihitung searah jarum jam dari angka 12
+function arahJarum(m: Mesh) {
+    const a = m.geometry.getAttribute('position'), v = new Vector3()
+    let jauh = 0, sudut = 0
+    for (let i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(m.matrix).sub(POROS)
+        if (v.lengthSq() > jauh) {
+            jauh = v.lengthSq()
+            sudut = Math.atan2(v.dot(KANAN), v.y)
+        }
+    }
+    return sudut
+}
 
 export class Room extends StageSet {
     override near = 0.02
@@ -79,21 +105,13 @@ export class Room extends StageSet {
     override handheld = 1.2
 
     //malam: kamera masuk dari sudut kamar lalu menembus layar monitor
-    track = new Track([
-        { t: 0, p: [-1.85, 1.5, 3.55], l: [0.42, 1.1, 0.4], fov: 37, f: 3.9, b: 1.2 },
-        { t: 0.55, p: [-1.4, 1.42, 3.2], l: [0.55, 1.12, 0.35], fov: 36, f: 3.4, b: 1.4 },
-        { t: 0.8, p: [0.1, 1.3, 2.0], l: [0.82, 1.17, 0.3], fov: 36, f: 1.9, b: 1.6 },
-        { t: 1, p: [SX, SY, SZ + 0.6], l: [SX, SY, SZ], fov: 36, f: 0.6, b: 0 },
-    ])
+    track!: Track
     //fajar: mundur dari monitor, lalu dinding tentang, peta asal, dan meja di dekat jendela
-    private day = new Track([
-        { t: 1, p: [SX, SY, SZ + 0.6], l: [SX, SY, SZ], fov: 36, f: 0.6, b: 0 },
-        { t: 1.2, p: [-0.4, 1.45, 3.7], l: [0.1, 1.2, 0.2], fov: 38, f: 3.6, b: 0.8 },
-        { t: 1.36, p: [-1.5, 1.52, 2.35], l: [-1.55, 1.42, 0], fov: 36, f: 2.4, b: 1 },
-        { t: 1.6, p: [-3.1, 1.55, 2.5], l: [-3.3, 1.5, 0], fov: 38, f: 2.4, b: 1 },
-        { t: 1.86, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36, f: 1.3, b: 2 },
-        { t: 2, p: [-0.7, 1.18, 1.45], l: [0.45, 0.93, 0.47], fov: 36, f: 1.3, b: 2 },
-    ])
+    private day!: Track
+    //dunia di balik layar monitor (Awak Punyo), dipasang dari luar
+    world: StageSet | null = null
+    private rt: WebGLRenderTarget | null = null
+    private segar = false
 
     private sun = new DirectionalLight('#ffa35c', 0)
     private out = createOutside()
@@ -104,7 +122,8 @@ export class Room extends StageSet {
     private env!: EnvMix
     private screens: Screen[] = []
     private nyala: { m: MeshBasicMaterial; lapis: number; warna: Color; kuat: number }[] = []
-    private jarum: { o: Object3D; dasar: number; per: number }[] = []
+    private jarum: { o: Object3D; asal: Matrix4; sudut: number; putaran: number }[] = [] //putaran = berapa kali berputar per jam
+    private pukul = -1
     private linen!: MeshStandardMaterial
     private kelas = new Color()
     readonly layar: Record<string, { value: unknown }> = {
@@ -116,8 +135,53 @@ export class Room extends StageSet {
         uPutih: { value: 0 },
     }
 
+    constructor() {
+        super()
+        this.jalur(16 / 9)
+    }
+
+    //titik akhir malam = layar monitor pas memenuhi layar pengunjung, jadi dihitung dari bentuk layarnya
+    private jalur(aspect: number) {
+        const fov = 32 //sama dengan lensa awal dunia Awak Punyo
+        const k = Math.tan((lens(fov, aspect) * Math.PI) / 360)
+        const d = Math.min(SH / 2 / k, SW / 2 / (k * aspect)) * 0.98
+        const dekat = { p: [SX, SY, SZ + d], l: [SX, SY, SZ], fov, f: d, b: 0 } as const
+        this.jarak = d
+        this.track = new Track([
+            { t: 0, p: [-1.42, 1.5, 3.62], l: [0.5, 1.12, 0.4], fov: 37, f: 3.8, b: 1.2 },
+            { t: 0.55, p: [-0.98, 1.41, 2.95], l: [0.6, 1.13, 0.35], fov: 36, f: 3, b: 1.4 },
+            { t: 0.8, p: [0.12, 1.3, 2.0], l: [0.82, 1.17, 0.3], fov: 34, f: 1.9, b: 1.4 },
+            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
+        ])
+        this.day = new Track([
+            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
+            { t: 1.1, p: [0.36, 1.3, 2.05], l: [0.62, 1.15, 0.25], fov: 38, f: 1.9, b: 1 },
+            { t: 1.2, p: [-0.5, 1.5, 3.85], l: [-0.5, 1.24, 0.2], fov: 43, f: 3.8, b: 0.6 },
+            { t: 1.3, p: [-1.46, 1.46, 2.75], l: [-1.3, 1.33, 0], fov: 38, f: 2.75, b: 0.8 },
+            { t: 1.44, p: [-1.6, 1.45, 2.62], l: [-1.36, 1.33, 0], fov: 38, f: 2.62, b: 0.8 },
+            { t: 1.57, p: [-3.12, 1.5, 3.5], l: [-4.54, 1.43, 0], fov: 38, f: 3.6, b: 0.8 },
+            { t: 1.7, p: [-3.24, 1.5, 3.36], l: [-4.6, 1.43, 0], fov: 38, f: 3.5, b: 0.8 },
+            { t: 1.86, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36, f: 1.45, b: 1.2 },
+            { t: 2, p: [-0.68, 1.17, 1.44], l: [0.44, 0.92, 0.46], fov: 36, f: 1.38, b: 1.2 },
+        ])
+    }
+    private jarak = 0.6
+
     override trackAt(t: number) {
         return t < 1 ? this.track : this.day
+    }
+
+    //goyangan kamera hilang saat menembus layar, supaya sambungan ke dunia di dalamnya pas
+    override calm(t: number) {
+        return t < 1 ? 1 - smooth(0.8, 0.97, t) : smooth(1.01, 1.1, t)
+    }
+
+    override setSize(w: number, h: number) {
+        super.setSize(w, h)
+        this.jalur(w / h)
+        this.rt?.dispose()
+        this.rt = null
+        this.segar = false
     }
 
     protected async build(l: Loader, gl: WebGLRenderer) {
@@ -225,8 +289,8 @@ export class Room extends StageSet {
                 m.material = jadi.get(key)!
             }
             taruh(m, !/light|glass/.test(mat.name))
-            const j = /(houd|minute|second)_hand/.exec(n)
-            if (j) this.putarJarum(m, j[1])
+            const j = /(hour|houd|minute|second)_hand/.exec(n)
+            if (j) this.jarum.push({ o: m, asal: m.matrix.clone(), sudut: arahJarum(m), putaran: j[1] === 'second' ? 60 : j[1] === 'minute' ? 1 : 1 / 12 })
         }
 
         //matahari sungguhan: bayangan kusen & ranting bergerak di dinding
@@ -250,11 +314,15 @@ export class Room extends StageSet {
         return m
     }
 
-    private putarJarum(m: Mesh, jenis: string) {
-        //poros jarum ada di tengah muka jam
-        const g = m.geometry
-        g.computeBoundingBox()
-        this.jarum.push({ o: m, dasar: 0, per: jenis === 'houd' ? 12 : jenis === 'minute' ? 1 : 1 / 60 })
+    //jarum jam weker diputar di poros tengah muka jam. pukul dalam jam (2.35 = 2:21)
+    private setel(pukul: number) {
+        if (pukul === this.pukul) return
+        this.pukul = pukul
+        for (const { o, asal, sudut, putaran } of this.jarum) {
+            putar.makeRotationAxis(HADAP, sudut - pukul * putaran * Math.PI * 2)
+            o.matrix.makeTranslation(POROS).multiply(putar).multiply(geser.makeTranslation(-POROS.x, -POROS.y, -POROS.z)).multiply(asal)
+            o.matrixWorldNeedsUpdate = true
+        }
     }
 
     private monitor() {
@@ -268,11 +336,14 @@ varying vec2 vUv; varying vec3 vW;
 void main() {
     vec3 k = texture2D(tKode, vUv).rgb * uTerang;
     if (uDunia > 0.) {
-        //dunia di dalam layar muncul seperti membuka: dari tengah ke tepi
-        vec2 q = vUv - .5;
-        float r = length(q * vec2(1.78, 1.)), a = smoothstep(r - .12, r + .12, uDunia * 1.25 - .08);
+        //dunia di dalam layar terbuka seperti jendela aplikasi yang dibesarkan sampai penuh
+        float b = 1. - pow(1. - uDunia, 2.2), sudut = .03 * (1. - b);
+        vec2 q = abs(vUv - .5) * vec2(1.7776, 1.), h = mix(vec2(.16, .09), vec2(.8888, .5) + .004, b) - sudut;
+        float d = length(max(q - h, 0.)) + min(max(q.x - h.x, q.y - h.y), 0.) - sudut;
+        float a = smoothstep(.0018, -.0018, d) * smoothstep(0., .1, uDunia);
+        k *= 1. - .55 * smoothstep(0., .4, uDunia) * exp(-max(d, 0.) * 9.);
         k = mix(k, texture2D(tDunia, vec2(vUv.x, 1. - vUv.y)).rgb, a);
-        k += vec3(.35, .6, 1.) * a * (1. - a) * 1.6;
+        k += vec3(.45, .7, 1.2) * smoothstep(.0045, .0, abs(d)) * smoothstep(0., .1, uDunia) * (1. - b);
     }
     //layar sedikit meredup kalau dilihat dari samping
     vec3 v = normalize(cameraPosition - vW);
@@ -322,7 +393,7 @@ void main() {
         k.set(siang ? 0.2 : 4, siang ? 0.5 : 2.6, siang ? 0 : 3.4, pagi * 9)
         //cahaya layar ikut warna isinya: biru untuk kode, jingga untuk dunia Awak Punyo
         this.kelas.set('#7fb2ff').lerp(new Color('#ffb27a'), siang ? 0 : dunia)
-        const putih = siang ? smooth(1.13, 1.0, t) : 0
+        const putih = siang ? smooth(1.09, 1.0, t) ** 1.5 : 0
         L.uTint.value[1].copy(this.kelas).lerp(new Color('#ffffff'), putih)
         k.y = lerp(k.y * (1 + dunia * 0.8), 14, putih)
         this.layar.uPutih.value = putih
@@ -331,7 +402,7 @@ void main() {
         for (const n of this.nyala) n.m.color.copy(n.warna).multiplyScalar(n.kuat * lampu)
 
         //matahari naik pelan selama bagian fajar
-        const el = siang ? lerp(5, 8.5, smooth(1.1, 2, t)) : 5
+        const el = siang ? lerp(3.8, 8.2, smooth(1.68, 2, t)) : 5
         arah(22, el, this.mood.sunDir)
         this.sun.color.set('#ffb877').lerp(new Color('#ffd6a6'), siang ? smooth(1.2, 2, t) : 0)
         this.sun.intensity = pagi * 15
@@ -356,20 +427,51 @@ void main() {
         look.ao = 1.1
         look.aoRadius = 0.22
         look.rays = 0
-        look.fade = putih * 0
+        look.fade = siang ? smooth(1.035, 1.0, t) : 0
         look.fadeColor.set('#f3f7ff')
     }
 
-    update(f: Frame) {
-        const dunia = f.t < 1 ? smooth(0.66, 0.9, f.t) : 0
-        this.suasana(f.t, dunia)
-        this.env.set(f.t < 1 ? 0 : 1)
-        this.scene.environmentIntensity = 1
-        for (const s of this.screens) s.update(f.time)
-        const jam = f.t < 1 ? WAKTU.malam : WAKTU.pagi
-        void jam
-        this.beam.set(f.camera, f.t < 1 ? 0 : L.uKuat.value.w * 0.008, this.sun.color)
-        this.dust.uniforms.uTinggi.value = f.director.gl.domElement.height
-        this.scene.traverse(() => undefined)
+    //gambar dunia di balik monitor ke tekstur, dari sudut yang nanti dipakai kamera setelah menembus layar
+    private intip(f: Frame) {
+        const w = this.world
+        if (!w?.ready) return false
+        const { x, y } = U.uRes.value
+        if (!this.rt) {
+            const maks = quality.small ? 1280 : 2048
+            const lebar = Math.min(maks, Math.round(Math.max(x, (y * SW) / SH)))
+            this.rt = new WebGLRenderTarget(lebar, Math.round((lebar * SH) / SW), { type: HalfFloatType, samples: quality.msaa || 2, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter })
+            this.rt.texture.anisotropy = quality.aniso
+            this.layar.tDunia.value = this.rt.texture
+            this.segar = false
+        }
+        //kartu grafis kuat: dunia di dalam layar ikut bergerak. selain itu cukup satu foto
+        if (!this.segar || (quality.tier === 'tinggi' && f.t > 0.72)) {
+            f.director.snapshot(w, 0, this.rt, (Math.atan(SH / 2 / this.jarak) * 360) / Math.PI, SW / SH)
+            this.segar = true
+        }
+        return true
     }
+
+    update(f: Frame) {
+        const malam = f.t < 1
+        const ada = malam && f.t > 0.6 && this.intip(f)
+        const dunia = ada ? smooth(0.66, 0.88, f.t) : 0
+        if (f.t < 0.5) this.segar = false
+        this.suasana(f.t, dunia)
+        //menjelang menembus layar, setelan gambar berpindah ke setelan dunia di dalamnya
+        if (ada) mixLook(this.look, this.world!.look, smooth(0.78, 0.985, f.t))
+        this.env.set(malam ? 0 : 1)
+        for (const s of this.screens) s.update(f.time)
+        this.setel((malam ? WAKTU.malam : WAKTU.pagi) + Math.floor(f.time % 3600) / 3600)
+        this.beam.set(f.camera, malam ? 0 : L.uKuat.value.w * 0.008, this.sun.color)
+        this.dust.uniforms.uTinggi.value = f.director.gl.domElement.height
+    }
+}
+
+const ANGKA = ['exposure', 'contrast', 'saturation', 'bloom', 'bloomFrom', 'vignette', 'grain'] as const
+function mixLook(a: Look, b: Look, k: number) {
+    for (const n of ANGKA) a[n] = lerp(a[n], b[n], k)
+    a.shadows.lerp(b.shadows, k)
+    a.highlights.lerp(b.highlights, k)
+    a.ao *= 1 - k
 }

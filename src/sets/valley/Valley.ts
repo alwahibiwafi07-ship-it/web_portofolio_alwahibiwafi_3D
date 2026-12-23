@@ -131,6 +131,10 @@ export class Valley extends StageSet {
         s.add(createBirds({ count: quality.small ? 13 : 23, from: [95, 34, -120], to: [-130, 47, -160], seconds: 70, size: 0.95 }))
     }
 
+    override calm(t: number) {
+        return smooth(0, 0.05, t)
+    }
+
     update(f: Frame) {
         for (const p of this.plants) p.update(f.camera)
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
@@ -138,6 +142,10 @@ export class Valley extends StageSet {
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
         this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), clamp((f.t - I.start - 0.1) / (I.end - I.start - 0.12)) * 3)
         this.look.fade = smooth(0.925, 0.995, f.t)
+        //baru menyala setelah kamera keluar dari layar monitor, supaya sambungannya tidak terasa
+        const masuk = smooth(0, 0.06, f.t)
+        this.look.ao = 1.6 * masuk
+        this.look.rays = 0.3 * masuk
     }
 }
 

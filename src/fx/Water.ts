@@ -27,6 +27,9 @@ vec3 airWarna(vec3 wp, vec2 s, vec3 dasar, float geser, float buram) {
     float fr = .02 + .98 * pow(1. - c, 5.);
     fr = mix(fr, 1., .1);
     vec3 p = mirrorAt(wp, vec2(s.x * .6, s.y) * geser, buram);
+    //pantulan langit yang terlalu terang diredam supaya warnanya tidak hangus
+    float l = max(p.r, max(p.g, p.b));
+    p *= min(1., (1.1 + (l - 1.1) * .22) / max(l, 1.1));
     return mix(dasar, p, clamp(fr, 0., 1.));
 }
 `

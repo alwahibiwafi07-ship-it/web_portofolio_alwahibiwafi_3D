@@ -17,9 +17,17 @@ const d = new Director(canvas, () => p)
 const l = new Loader()
 const nama = new URLSearchParams(location.search).get('set')
 const set = nama === 'plaza' ? new Plaza() : nama === 'lorong' ? new Tunnel() : nama === 'kamar' ? new Room() : new Valley()
-d.setCuts([{ set, a: 0, b: 1, t0: 0, t1: nama === 'kamar' ? 2 : 1 }])
+const lembah = new Valley()
+if (nama === 'masuk') {
+    const k = new Room()
+    k.world = lembah
+    d.setCuts([
+        { set: k, a: 0, b: 0.5, t0: 0, t1: 1 },
+        { set: lembah, a: 0.5, b: 1, t0: 0, t1: 1 },
+    ])
+} else d.setCuts([{ set, a: 0, b: 1, t0: 0, t1: nama === 'kamar' ? 2 : 1 }])
 const t0 = performance.now()
-const ready = d.prepare(set, l).then(() => {
+const ready = (nama === 'masuk' ? d.prepareAll(l) : d.prepare(set, l)).then(() => {
     d.resize()
     d.start()
     console.log('siap', Math.round(performance.now() - t0), 'ms')
