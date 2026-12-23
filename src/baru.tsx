@@ -1,6 +1,7 @@
 //halaman uji mesin baru (sementara)
 import { Loader } from './engine/assets'
 import { Director } from './engine/Director'
+import { Plaza } from './sets/plaza/Plaza'
 import { Valley } from './sets/valley/Valley'
 
 const canvas = document.createElement('canvas')
@@ -11,7 +12,7 @@ document.body.append(canvas)
 let p = 0
 const d = new Director(canvas, () => p)
 const l = new Loader()
-const set = new Valley()
+const set = new URLSearchParams(location.search).get('set') === 'plaza' ? new Plaza() : new Valley()
 d.setCuts([{ set, a: 0, b: 1, t0: 0, t1: 1 }])
 const t0 = performance.now()
 const ready = d.prepare(set, l).then(() => {

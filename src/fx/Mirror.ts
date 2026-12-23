@@ -95,8 +95,9 @@ uniform mat4 uMirrorMat;
 vec3 mirrorAt(vec3 wp, vec2 d, float blur) {
     vec4 c = uMirrorMat * vec4(wp, 1.);
     vec2 uv = c.xy / c.w + d;
-    if (blur < .02) return textureLod(tMirror, clamp(uv, vec2(.002), vec2(.998)), 0.).rgb;
-    vec3 s = vec3(0.);
+    vec3 s = textureLod(tMirror, clamp(uv, vec2(.002), vec2(.998)), 0.).rgb;
+    if (blur >= .02) {
+    s = vec3(0.);
     float w = 0., j = hash12(gl_FragCoord.xy) - .5;
     for (int i = 0; i < 7; i++) {
         float k = (float(i) - 3. + j) / 3.;
@@ -105,6 +106,8 @@ vec3 mirrorAt(vec3 wp, vec2 d, float blur) {
         s += textureLod(tMirror, clamp(q, vec2(.002), vec2(.998)), blur * 2.6).rgb * g;
         w += g;
     }
-    return s / w;
+    s /= w;
+    }
+    return s;
 }
 `

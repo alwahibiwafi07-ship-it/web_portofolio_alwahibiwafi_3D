@@ -95,6 +95,16 @@ export async function dem(lat, lon, z, r) {
         }),
     )
     const mpp = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z
+    //data satelit kadang punya "duri": titik yang jauh lebih tinggi/rendah dari sekelilingnya. ganti dengan nilai tengah tetangga
+    const asli = H.slice(), batas = 2.4 * mpp + 25
+    for (let y = 3; y < S - 3; y++)
+        for (let x = 3; x < S - 3; x++) {
+            const i = y * S + x, t = [asli[i - 3], asli[i + 3], asli[i - 3 * S], asli[i + 3 * S], asli[i - 2 - 2 * S], asli[i + 2 - 2 * S], asli[i - 2 + 2 * S], asli[i + 2 + 2 * S]]
+            const m = (t[0] + t[1] + t[2] + t[3] + t[4] + t[5] + t[6] + t[7]) / 8
+            if (Math.abs(asli[i] - m) < batas) continue
+            t.sort((a, b) => a - b)
+            H[i] = (t[3] + t[4]) / 2
+        }
     const cx = X - x0 * 256, cy = Y - y0 * 256
     //ambil tinggi di jarak (timur, utara) meter dari titik pusat; null kalau di luar ubin
     const ambil = (timur, utara) => {

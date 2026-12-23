@@ -1,6 +1,7 @@
 node_modules
 dist
 scripts/.out
+__pycache__
 *.blend1
 .env
 .env.*

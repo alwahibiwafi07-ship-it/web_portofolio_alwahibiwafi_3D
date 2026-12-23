@@ -27,6 +27,7 @@ export class Sky {
             uHaze: { value: 0.8 },
             uHazeH: { value: 14 },
             uDim: { value: 1 },
+            uTintA: { value: [1, 1, 1] },
         }
         const mat = new ShaderMaterial({
             uniforms: this.u,
@@ -52,6 +53,7 @@ uniform float uSat;
 uniform float uHaze;
 uniform float uHazeH;
 uniform float uDim;
+uniform vec3 uTintA;
 varying vec3 vDir;
 vec3 pick(sampler2D t, vec3 d, float rot, float gain) {
     float el = asin(clamp(d.y, -1., 1.));
@@ -66,7 +68,7 @@ vec3 pick(sampler2D t, vec3 d, float rot, float gain) {
 }
 void main() {
     vec3 d = normalize(vDir);
-    vec3 c = pick(tA, d, uRot[0], uGain[0]);
+    vec3 c = pick(tA, d, uRot[0], uGain[0]) * uTintA;
     if (uMix > .001) c = mix(c, pick(tB, d, uRot[1], uGain[1]), uMix);
     c *= uDim;
     float h = exp(-max(d.y, 0.) * uHazeH) * uHaze;

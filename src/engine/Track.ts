@@ -49,7 +49,7 @@ export class Track {
                 const s0 = (at(i) - at(i - 1)) / h0, s1 = (at(i + 1) - at(i)) / h1
                 let m = (s0 * h1 + s1 * h0) / (h0 + h1)
                 //jangan melewati nilai kunci: gerakan tetap luwes tapi kamera tidak menembus tanah
-                if (s0 * s1 <= 0) m = c === 1 || c >= 6 ? 0 : m * 0.4
+                if (s0 * s1 <= 0) m = c === 1 || c >= 6 ? 0 : Math.sign(m) * Math.min(Math.abs(m) * 0.4, 1.5 * Math.min(Math.abs(s0), Math.abs(s1)))
                 else m = Math.sign(m) * Math.min(Math.abs(m), 3 * Math.min(Math.abs(s0), Math.abs(s1)))
                 this.m[i * N + c] = m
             }
