@@ -41,8 +41,9 @@ export class Loader implements Progress {
         return r
     }
 
-    glb(file: string): Promise<Group> {
-        return this.track(gltf.loadAsync(BASE + file).then((g) => g.scene))
+    //ringan = punya versi -k dengan bentuk lebih sederhana untuk HP
+    glb(file: string, ringan = false): Promise<Group> {
+        return this.track(gltf.loadAsync(BASE + (ringan && quality.small ? file.replace('.glb', '-k.glb') : file)).then((g) => g.scene))
     }
 
     //srgb = warna, false = data (normal, kekasaran, topeng). di HP dipakai berkas kecil -k.webp

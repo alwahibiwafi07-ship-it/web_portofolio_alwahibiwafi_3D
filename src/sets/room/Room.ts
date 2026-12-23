@@ -36,7 +36,7 @@ import data from './data.json'
 import { L, roomMaterial, type RoomMat } from './light'
 import { createOutside } from './outside'
 import { createPhotos, mapPhotos } from './photos'
-import { createMonitor, createPhone, type Screen } from './screens'
+import { createMonitor, createPhone } from './screens'
 
 const smooth = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -121,7 +121,6 @@ export class Room extends StageSet {
     private dust = createDust(this.lampu)
     private steam = createSteam(new Vector3(0.6, 0.83, 0.36))
     private env!: EnvMix
-    private screens: Screen[] = []
     private nyala: { m: MeshBasicMaterial; lapis: number; warna: Color; kuat: number }[] = []
     private jarum: { o: Object3D; asal: Matrix4; sudut: number; putaran: number }[] = [] //putaran = berapa kali berputar per jam
     private pukul = -1
@@ -130,6 +129,8 @@ export class Room extends StageSet {
     readonly layar: Record<string, { value: unknown }> = {
         ...shared(),
         tKode: { value: null },
+        uKursor: { value: null },
+        uKedip: { value: 1 },
         tDunia: { value: null },
         uDunia: { value: 0 }, //0 = kode, 1 = dunia di dalam layar
         uTerang: { value: 1 },
@@ -263,8 +264,8 @@ export class Room extends StageSet {
             if (u) for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 16, u.getY(i) * 16)
         }
         const kode = createMonitor(), hp = createPhone()
-        this.screens.push(kode, hp)
         this.layar.tKode.value = kode.texture
+        this.layar.uKursor.value = kode.kursor
 
         const benda: Mesh[] = []
         root.traverse((o) => {
@@ -324,6 +325,7 @@ export class Room extends StageSet {
         s.shadow.bias = -0.0004
         s.shadow.normalBias = 0.006
         s.shadow.radius = 2.5
+        s.shadow.needsUpdate = true //sekali di awal supaya shader-nya siap sebelum fajar
         s.target.position.set(-1.4, 1.3, 1.6)
         scene.add(s, s.target, this.out.group, this.beam.mesh, this.dust.points, this.steam.mesh)
 
@@ -354,10 +356,12 @@ export class Room extends StageSet {
             vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }',
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
-uniform sampler2D tKode; uniform sampler2D tDunia; uniform float uDunia; uniform float uTerang; uniform float uPutih;
+uniform sampler2D tKode; uniform sampler2D tDunia; uniform float uDunia; uniform float uTerang; uniform float uPutih; uniform vec4 uKursor; uniform float uKedip;
 varying vec2 vUv; varying vec3 vW;
 void main() {
-    vec3 k = texture2D(tKode, vUv).rgb * uTerang;
+    vec3 k = texture2D(tKode, vUv).rgb;
+    vec2 e = fwidth(vUv), c = smoothstep(uKursor.xy - e, uKursor.xy, vUv) * smoothstep(uKursor.xy + uKursor.zw + e, uKursor.xy + uKursor.zw, vUv);
+    k = mix(k, vec3(1.), c.x * c.y * uKedip) * uTerang;
     if (uDunia > 0.) {
         //dunia di dalam layar terbuka seperti jendela aplikasi yang dibesarkan sampai penuh
         float b = 1. - pow(1. - uDunia, 2.2), sudut = .03 * (1. - b);
@@ -397,6 +401,7 @@ void main() {
         const kosong = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: '#000000' }))
         this.scene.environment = (pm.fromScene(kosong as never, 0, 0.05, 1000, o) as WebGLCubeRenderTarget).texture
         const auto = gl.shadowMap.autoUpdate
+        gl.shadowMap.autoUpdate = true
         this.suasana(0, 0)
         const a = ambil()
         this.suasana(1.75, 0)
@@ -431,6 +436,7 @@ void main() {
         this.sun.intensity = pagi * 15
         this.sun.position.copy(this.sun.target.position).addScaledVector(this.mood.sunDir, 8)
         this.sun.updateMatrixWorld()
+        this.sun.shadow.autoUpdate = siang //malam tidak ada matahari, bayangannya tidak usah dihitung
         this.out.uniforms.uFajar.value = siang ? 1 : 0
         ;(this.out.leaves.material as MeshStandardMaterial).emissiveIntensity = siang ? 0.35 : 0
         this.dust.uniforms.uSiang.value = pagi
@@ -484,7 +490,7 @@ void main() {
         //menjelang menembus layar, setelan gambar berpindah ke setelan dunia di dalamnya
         if (ada) mixLook(this.look, this.world!.look, smooth(0.78, 0.985, f.t))
         this.env.set(malam ? 0 : 1)
-        for (const s of this.screens) s.update(f.time)
+        this.layar.uKedip.value = f.time % 1.1 < 0.6 ? 1 : 0
         this.setel((malam ? WAKTU.malam : WAKTU.pagi) + Math.floor(f.time % 3600) / 3600)
         this.beam.set(f.camera, malam ? 0 : L.uKuat.value.w * 0.008, this.sun.color)
         this.dust.uniforms.uTinggi.value = f.director.gl.domElement.height

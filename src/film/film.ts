@@ -43,7 +43,7 @@ export function useFilm<T>(pilih: (s: FilmState) => T): T {
 function gelapUntuk({ segment: s, local: t }: JourneyState): [number, number, number] {
     let kuat = 0, kanan = false
     if (s === 'hero') kuat = t < 0.86 ? 0.8 : 0
-    else if (s === 'worldAwak' || s === 'worldRoutinely') kuat = t < 0.02 || t > 0.92 ? 0 : t < 0.6 ? 0.84 : 1.3
+    else if (s === 'worldAwak' || s === 'worldRoutinely') kuat = t < 0.02 || t > 0.92 ? 0 : t < 0.6 ? 0.84 : 1.2
     else if (s === 'tunnel') kuat = t < 0.12 ? 0.75 : 0
     else if (s === 'about') {
         kuat = t > 0.18 && t < 0.93 ? 0.95 : 0
@@ -52,7 +52,7 @@ function gelapUntuk({ segment: s, local: t }: JourneyState): [number, number, nu
     else if (s === 'contact') kuat = t > 0.2 ? 0.92 : 0
     if (window.innerWidth >= 900 && window.innerWidth > window.innerHeight) return kanan ? [0, kuat, 0] : [kuat, 0, 0]
     //layar kecil: tulisan di bawah
-    return [0, 0, s === 'tunnel' && t < 0.9 ? 0.85 : kuat && 1]
+    return [0, 0, s === 'tunnel' && t < 0.9 ? 0.85 : kuat && (s === 'worldRoutinely' ? 1.35 : 1.1)]
 }
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms))

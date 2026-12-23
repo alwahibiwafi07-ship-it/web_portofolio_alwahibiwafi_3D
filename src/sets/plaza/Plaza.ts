@@ -7,7 +7,7 @@ import { Track } from '../../engine/Track'
 import { createBirds } from '../../fx/Birds'
 import { aimEnv, EnvMix } from '../../fx/EnvMix'
 import { createGroves, type FlatTree } from '../../fx/Groves'
-import { Mirror } from '../../fx/Mirror'
+import { Mirror, NO_MIRROR } from '../../fx/Mirror'
 import { createMist, type Puff } from '../../fx/Mist'
 import { createMountainMaterial } from '../../fx/Mountain'
 import { LEAF, scatter, worldly, type Spot } from '../../fx/Props'
@@ -86,7 +86,7 @@ export class Plaza extends StageSet {
             l.env('cahaya-pagi.hdr'),
             l.tex('tex/riak.webp', { srgb: false }),
             l.tex('tex/kabut.webp', { srgb: false, repeat: false }),
-            l.glb('gunung-jamgadang.glb'),
+            l.glb('gunung-jamgadang.glb', true),
             l.glb('benda/lampu-jalan.glb'),
             l.glb('benda/semak.glb'),
             l.tex('tex/pohon-datar-c.avif', { repeat: false }),
@@ -136,6 +136,7 @@ export class Plaza extends StageSet {
         //lampu jalan: kaca & bohlam menyala sampai matahari terbit
         const nyala = this.bulb
         for (const m of scatter(lampu, LAMPS.map(([x, z], i) => ({ x, y: 0, z, r: i * 1.3, s: 1.12 })), {
+            shadow: !quality.small,
             material: (m) => {
                 const kaca = /glass|bulb/.test(m.name)
                 if (kaca) Object.assign(m, { transparent: false, roughness: 0.4, metalness: 0 })
@@ -154,7 +155,12 @@ export class Plaza extends StageSet {
         ;['shrub_02_a', 'shrub_02_b', 'shrub_02_c', 'shrub_02_d'].forEach((n, i) => {
             const node = semak.getObjectByName(n)
             if (!node) return
-            for (const m of scatter(node, perdu.filter((_, k) => k % 4 === i), { center: true, material: (m) => worldly(m, LEAF, 'semak') })) s.add(m)
+            //HP: separuh semak saja, tanpa bayangan & pantulan
+            const titik = perdu.filter((_, k) => k % 4 === i && (!quality.small || k % 8 < 4))
+            for (const m of scatter(node, titik, { center: true, shadow: !quality.small, material: (m) => worldly(m, LEAF, 'semak') })) {
+                if (quality.small) m.layers.set(NO_MIRROR)
+                s.add(m)
+            }
         })
         s.add(...benches())
 

@@ -36,7 +36,10 @@ function detect(): Tier {
     const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     if (/swiftshader|llvmpipe|basic render/i.test(name)) return 'rendah'
-    if (/intel|mali|adreno|powervr|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics/i.test(name) && !/arc/i.test(name)) return 'sedang'
+    if (/intel/i.test(name)) return /arc.* [ab]\d{3}/i.test(name) ? 'tinggi' : /arc|iris|xe/i.test(name) ? 'sedang' : 'rendah'
+    if (/mali|adreno|powervr/i.test(name)) return 'sedang'
+    if (/radeon/i.test(name) && !/\brx\b|radeon pro|radeon vii/i.test(name)) return 'sedang'
+    if (/apple/i.test(name) && !/m\d+ (pro|max|ultra)/i.test(name)) return 'sedang'
     return 'tinggi'
 }
 

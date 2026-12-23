@@ -20,6 +20,7 @@ import { createHouse } from './house'
 
 const DEG = Math.PI / 180
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v)
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const smooth = (a: number, b: number, x: number) => {
     const t = clamp((x - a) / (b - a))
     return t * t * (3 - 2 * t)
@@ -56,6 +57,9 @@ export class Valley extends StageSet {
         { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
     ])
     private plants: Tufts[] = []
+    private sky!: Sky
+    private sun!: DirectionalLight
+    private isi!: DirectionalLight
     private house!: Awaited<ReturnType<typeof createHouse>>
     private cinema!: Awaited<ReturnType<typeof createCinema>>
 
@@ -66,11 +70,6 @@ export class Valley extends StageSet {
         this.look.fadeColor.set('#f2c3a4')
         const m = this.mood
         m.sunDir.set(Math.sin(SUN.az) * Math.cos(SUN.el), Math.sin(SUN.el), -Math.cos(SUN.az) * Math.cos(SUN.el))
-        m.sun.setRGB(3.4, 1.75, 0.85)
-        m.ambUp.setRGB(0.56, 0.53, 0.76)
-        m.ambDn.setRGB(0.22, 0.18, 0.17)
-        m.fogA.setRGB(0.27, 0.25, 0.38)
-        m.fogB.setRGB(0.86, 0.45, 0.27)
         m.fog.set(0.00055, 0.0016, 0.05, 0)
         m.wind = 0.5
 
@@ -79,9 +78,9 @@ export class Valley extends StageSet {
             l.env('cahaya-senja.hdr'),
             l.tex('tex/riak.webp', { srgb: false }),
             l.tex('tex/kabut.webp', { srgb: false, repeat: false }),
-            l.glb('gunung-danau.glb'),
+            l.glb('gunung-danau.glb', true),
             l.glb('lembah.glb'),
-            l.glb('pohon.glb'),
+            l.glb('pohon.glb', true),
             l.tex('tex/kelapa-c.avif'),
         ])
         const s = this.scene
@@ -94,7 +93,6 @@ export class Valley extends StageSet {
         const pm = new PMREMGenerator(gl)
         s.environment = pm.fromEquirectangular(cahaya).texture
         s.environmentRotation.y = 156.8 * DEG
-        s.environmentIntensity = 0.8
         cahaya.dispose()
 
         const sun = new DirectionalLight(new Color(1, 0.6, 0.33), 3.2)
@@ -108,6 +106,8 @@ export class Valley extends StageSet {
         const isi = new DirectionalLight(new Color(0.62, 0.6, 0.95), 1.15)
         isi.position.set(30, 42, 90)
         s.add(sun, sun.target, isi, isi.target)
+        Object.assign(this, { sky, sun, isi })
+        this.petang(0)
 
         this.mirror = new Mirror(1.05)
         const g = findMesh(gunung, 'Gunung')
@@ -163,6 +163,20 @@ export class Valley extends StageSet {
         return [0.165 * k + 0.045 * baca * akhir, 0, 1 + (Math.max(1.1, 25 / 0.66 / lebar) - 1) * k + sempit * 0.5 * baca * akhir]
     }
 
+    //0 = matahari di atas pegunungan, 1 = petang: langit meredup sehingga lampu & layar proyektor menonjol
+    private petang(k: number) {
+        const m = this.mood
+        m.sun.setRGB(3.4, 1.75, 0.85).multiplyScalar(lerp(1, 0.3, k))
+        m.ambUp.setRGB(0.56, 0.53, 0.76).multiplyScalar(lerp(1, 0.62, k))
+        m.ambDn.setRGB(0.22, 0.18, 0.17).multiplyScalar(lerp(1, 0.55, k))
+        m.fogA.setRGB(0.27, 0.25, 0.38).multiplyScalar(lerp(1, 0.75, k))
+        m.fogB.setRGB(0.86, 0.45, 0.27).multiplyScalar(lerp(1, 0.55, k))
+        this.sky.u.uDim.value = lerp(1, 0.52, k)
+        this.sun.intensity = lerp(3.2, 0.9, k)
+        this.isi.intensity = lerp(1.15, 0.95, k)
+        this.scene.environmentIntensity = lerp(0.8, 0.58, k)
+    }
+
     update(f: Frame) {
         for (const p of this.plants) p.update(f.camera)
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
@@ -170,6 +184,8 @@ export class Valley extends StageSet {
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
         this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), clamp((f.t - I.start - 0.1) / (I.end - I.start - 0.12)) * 3)
         this.look.fade = smooth(0.925, 0.995, f.t)
+        //senja turun sedikit demi sedikit sejak lampu menyala, terang lagi saat kamera naik ke awan
+        this.petang((0.3 * smooth(4, 5, v) + 0.7 * smooth(I.start, I.start + 0.1, f.t)) * (1 - smooth(0.88, 0.96, f.t)))
         //baru menyala setelah kamera keluar dari layar monitor, supaya sambungannya tidak terasa
         const masuk = smooth(0, 0.06, f.t)
         this.look.ao = 1.6 * masuk

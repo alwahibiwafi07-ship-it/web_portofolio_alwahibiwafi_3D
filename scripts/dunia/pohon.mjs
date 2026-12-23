@@ -1,5 +1,5 @@
 //kelapa & pisang: bentuk dihitung dari cara tumbuhnya, daunnya geometri sungguhan (bukan gambar)
-//keluaran: public/dunia/pohon.glb. COLOR_0: r = teduh, g = lentur kena angin, b = variasi, a = 1 daun / 0 batang
+//keluaran: public/dunia/pohon.glb, dan pohon-k.glb yang lebih ringan untuk HP. COLOR_0: r = teduh, g = lentur kena angin, b = variasi, a = 1 daun / 0 batang
 import path from 'node:path'
 import { acak, clamp, lerp, PUBLIK, smooth, tulisGlb } from './alat.mjs'
 
@@ -51,17 +51,18 @@ class Bentuk {
     }
 }
 
-function kelapa(nama, seed, tinggi, miring) {
+//hemat = versi HP: anak daun separuh jumlahnya tapi dua kali lebih lebar
+function kelapa(nama, seed, tinggi, miring, hemat) {
     const r = acak(seed), b = new Bentuk()
     const arah = r() * 6.283
     const garis = Array.from({ length: 15 }, (_, i) => {
         const k = i / 14, s = miring * (k ** 1.6 - 0.35 * k * k * k)
         return V(Math.cos(arah) * s, k * tinggi, Math.sin(arah) * s)
     })
-    b.pipa(garis, (k) => lerp(0.17, 0.105, k) + 0.15 * Math.exp(-k * 26) + 0.035 * smooth(0.9, 1, k), 9, (k) => [lerp(0.75, 0.6, smooth(0.8, 1, k)), 0, r(), 0], 0.9)
+    b.pipa(garis, (k) => lerp(0.17, 0.105, k) + 0.15 * Math.exp(-k * 26) + 0.035 * smooth(0.9, 1, k), hemat ? 6 : 9, (k) => [lerp(0.75, 0.6, smooth(0.8, 1, k)), 0, r(), 0], 0.9)
     const pucuk = garis[14]
     //pelepah: tersusun sudut emas, muda tegak di tengah, tua menunduk di luar
-    const N = 27
+    const N = hemat ? 23 : 27
     for (let f = 0; f < N; f++) {
         const umur = f / (N - 1), tua = umur > 0.93
         const az = f * 2.39996 + r() * 0.35
@@ -77,9 +78,9 @@ function kelapa(nama, seed, tinggi, miring) {
         }
         const muda = 1 - umur
         const warna = (teduh, lentur) => [teduh, lentur, tua ? 0.98 : r() * 0.7 + 0.1 * muda, 1]
-        b.pipa(rg.filter((_, i) => i % 2 === 0), (k) => lerp(0.04, 0.008, k), 4, (k) => [0.75, k * k, 0.86, 1])
+        b.pipa(rg.filter((_, i) => i % (hemat ? 4 : 2) === 0 || i === S), (k) => lerp(0.04, 0.008, k), hemat ? 3 : 4, (k) => [0.75, k * k, 0.86, 1])
         //anak daun
-        const M = 44
+        const M = hemat ? 21 : 44
         for (let q = 0; q < M; q++) {
             const k = lerp(0.13, 0.995, (q + r() * 0.5) / M), x = k * S, i0 = Math.min(S - 1, Math.floor(x))
             const p = add(rg[i0], add(rg[i0 + 1], rg[i0], -1), x - i0)
@@ -93,7 +94,7 @@ function kelapa(nama, seed, tinggi, miring) {
             for (const s of [-1, 1]) {
                 const maju = lerp(0.5, 1.15, k), naik = 0.34 * muda + 0.12 - (tua ? 0.7 : 0) + (r() - 0.5) * 0.16
                 let d = nor(add(add(mul(sisi, s), t, maju), atas, naik))
-                const lebar = 0.024 + 0.008 * r()
+                const lebar = (0.024 + 0.008 * r()) * (hemat ? 1.9 : 1)
                 const tengah = add(p, d, L * 0.5)
                 const d2 = nor(add(d, V(0, -1, 0), lerp(0.35, 0.85, umur) + r() * 0.25))
                 const ujung = add(tengah, d2, L * 0.52)
@@ -109,7 +110,7 @@ function kelapa(nama, seed, tinggi, miring) {
         }
     }
     //buah
-    for (let q = 0; q < 9; q++) {
+    for (let q = 0; q < (hemat ? 0 : 9); q++) {
         const a = r() * 6.283, c = add(pucuk, V(Math.cos(a) * 0.27, -0.22 - r() * 0.22, Math.sin(a) * 0.27)), R = 0.105 + r() * 0.03
         const awal = b.p.length / 3
         for (let j = 0; j <= 5; j++)
@@ -123,7 +124,7 @@ function kelapa(nama, seed, tinggi, miring) {
 }
 
 //satu rumpun pisang: beberapa batang, daun lebar melengkung dengan sobekan
-function pisang(nama, seed) {
+function pisang(nama, seed, hemat) {
     const r = acak(seed), b = new Bentuk()
     const batang = 3 + Math.floor(r() * 2)
     for (let g = 0; g < batang; g++) {
@@ -131,17 +132,17 @@ function pisang(nama, seed) {
         const kaki = V(Math.cos(a) * jauh, 0, Math.sin(a) * jauh), T = g ? 1.1 + r() * 1.3 : 2.5 + r() * 0.6
         const mir = V((r() - 0.5) * 0.35, 0, (r() - 0.5) * 0.35)
         const garis = Array.from({ length: 6 }, (_, i) => add(add(kaki, mir, (i / 5) ** 2), V(0, 1, 0), (T * i) / 5))
-        b.pipa(garis, (k) => lerp(0.115, 0.06, k) * (T / 2.6) ** 0.5, 8, (k) => [lerp(0.5, 0.85, k), 0, 0.5, 0.35], 0.6)
+        b.pipa(garis, (k) => lerp(0.115, 0.06, k) * (T / 2.6) ** 0.5, hemat ? 5 : 8, (k) => [lerp(0.5, 0.85, k), 0, 0.5, 0.35], 0.6)
         const ND = 7 + Math.floor(r() * 3)
         for (let f = 0; f < ND; f++) {
             const umur = f / (ND - 1), az = f * 2.39996 + r() * 0.5, h = V(Math.cos(az), 0, Math.sin(az))
             const L = (1.75 + r() * 0.7) * (T / 2.6) ** 0.35, el = lerp(1.35, 0.35, umur) + (r() - 0.5) * 0.2, jatuh = lerp(0.7, 2.0, umur)
-            const S = 13, rg = [garis[5]]
+            const S = hemat ? 8 : 13, rg = [garis[5]]
             for (let k = 1; k <= S; k++) {
                 const e = el - jatuh * (k / S) ** 1.7
                 rg.push(add(rg[k - 1], add(mul(h, Math.cos(e)), V(0, 1, 0), Math.sin(e)), L / S))
             }
-            b.pipa(rg.filter((_, i) => i % 2 === 0), (k) => lerp(0.026, 0.006, k), 5, (k) => [0.9, k, 0.75, 1])
+            b.pipa(rg.filter((_, i) => i % 2 === 0), (k) => lerp(0.026, 0.006, k), hemat ? 3 : 5, (k) => [0.9, k, 0.75, 1])
             const kering = umur > 0.95 && r() < 0.6
             const vr = kering ? 0.98 : r() * 0.55
             for (const s of [-1, 1]) {
@@ -174,4 +175,8 @@ function pisang(nama, seed) {
     return b.jadi(nama)
 }
 
-await tulisGlb(path.join(PUBLIK, 'dunia/pohon.glb'), [kelapa('Kelapa1', 11, 12.5, 2.2), kelapa('Kelapa2', 29, 15.5, 3.4), kelapa('Kelapa3', 57, 9.5, 1.3), pisang('Pisang1', 5), pisang('Pisang2', 18)])
+for (const hemat of [false, true]) {
+    const isi = [kelapa('Kelapa1', 11, 12.5, 2.2, hemat), kelapa('Kelapa2', 29, 15.5, 3.4, hemat), kelapa('Kelapa3', 57, 9.5, 1.3, hemat), pisang('Pisang1', 5, hemat), pisang('Pisang2', 18, hemat)]
+    console.log(hemat ? 'ringan' : 'penuh', isi.map((b) => `${b.nama} ${b.idx.length / 3}`).join(', '))
+    await tulisGlb(path.join(PUBLIK, `dunia/pohon${hemat ? '-k' : ''}.glb`), isi)
+}

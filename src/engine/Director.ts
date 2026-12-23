@@ -30,7 +30,9 @@ export class Director {
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
     private scale = 1 //penurun resolusi otomatis
-    private ukur = { n: 0, jumlah: 0, jeda: 0, lama: 0, skala: 0 }
+    private ukur = { d: [] as number[], jeda: 0, lama: 0, skala: 0, lancar: 0, naik: quality.small && window.devicePixelRatio > quality.dpr }
+    private giliran = 0
+    private terakhir: StageSet | null = null
     private busy = 0 //sedang menyiapkan adegan lain di latar
     private kecil = new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: quality.msaa })
     private size = { w: 1, h: 1 }
@@ -163,6 +165,7 @@ export class Director {
             set.update({ t: 0, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
             applyMood(set.mood)
             this.gl.setRenderTarget(this.kecil)
+            this.gl.shadowMap.needsUpdate = true
             this.gl.render(set.scene, cam)
             this.gl.setRenderTarget(null)
             grup.forEach((b, k) => {
@@ -175,7 +178,8 @@ export class Director {
 
     resize() {
         const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight
-        const pr = Math.min(window.devicePixelRatio || 1, quality.dpr) * this.scale
+        const layar = window.devicePixelRatio || 1
+        const pr = Math.min(layar, Math.min(layar, quality.dpr) * this.scale)
         this.size = { w, h }
         this.gl.setPixelRatio(pr)
         this.gl.setSize(w, h, false)
@@ -201,38 +205,51 @@ export class Director {
         cancelAnimationFrame(this.raf)
     }
 
-    //laptop yang tidak kuat: resolusi diturunkan pelan-pelan sampai lancar.
-    //kalau ternyata tidak menolong (layar memang dibatasi 30 gambar per detik), dikembalikan
+    //ketajaman gambar mengikuti kekuatan perangkat.
+    //tersendat: resolusi diturunkan sesuai besarnya keterlambatan, dikembalikan kalau tidak menolong (layar memang 30 gambar per detik)
+    //HP yang lancar: sekali dicoba lebih tajam, dibatalkan kalau menjadi berat
     private adapt(dt: number) {
         const u = this.ukur
-        if (this.frozen !== null || document.hidden || this.busy || this.waiting || dt > 0.25) {
-            u.n = u.jumlah = 0
+        if (this.frozen !== null || document.hidden || this.waiting || dt > 0.25) {
+            u.d.length = 0
             return
         }
         if (u.jeda > 0) {
             u.jeda--
             return
         }
-        u.n++
-        u.jumlah += dt
-        if (u.n < 75) return
-        const rata = u.jumlah / u.n
-        u.n = u.jumlah = 0
-        if (u.lama && rata > 0.0215 && rata > u.lama * 0.94) {
-            this.scale = u.skala
+        u.d.push(dt)
+        if (u.d.length < 60) return
+        //rata-rata tanpa 6 bingkai terlambat, supaya sendatan sesaat tidak ikut dihitung
+        const rata = u.d.sort((a, b) => a - b).slice(0, 54).reduce((a, b) => a + b) / 54
+        u.d.length = 0
+        const berat = rata > (this.busy ? 0.03 : 0.0215)
+        if (u.lama) {
+            const gagal = this.scale < u.skala ? berat && rata > u.lama * 0.94 : rata > u.lama * 1.1
             u.lama = 0
-            u.jeda = 900
-            this.resize()
-            return
+            if (gagal) {
+                this.setScale(u.skala)
+                u.jeda = 900
+                return
+            }
         }
-        u.lama = 0
-        if (rata > 0.0215 && this.scale > 0.62) {
-            u.lama = rata
-            u.skala = this.scale
-            u.jeda = 12
-            this.scale *= 0.84
-            this.resize()
+        if (berat && this.scale > 0.55) {
+            u.naik = false
+            this.coba(rata, Math.max(0.55, this.scale * Math.min(0.88, Math.max(0.62, Math.sqrt(0.0165 / rata)))))
+        } else if (u.naik && !this.busy && rata < 0.0175 && ++u.lancar >= 3) {
+            u.naik = false
+            this.coba(rata, 1.35)
         }
+    }
+
+    private coba(rata: number, skala: number) {
+        Object.assign(this.ukur, { lama: rata, skala: this.scale, jeda: 12 })
+        this.setScale(skala)
+    }
+
+    private setScale(s: number) {
+        this.scale = s
+        this.resize()
     }
 
     jump() {
@@ -314,6 +331,7 @@ export class Director {
         set.update({ t, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
         applyMood(set.mood)
         set.mirror?.render(this.gl, set.scene, cam)
+        this.gl.shadowMap.needsUpdate = true
         const old = this.gl.getRenderTarget()
         this.gl.setRenderTarget(to)
         this.gl.clear()
@@ -328,7 +346,11 @@ export class Director {
         const f: Frame = { t, dt, time: this.time, camera: this.camera, still: this.still, director: this }
         set.update(f)
         applyMood(set.mood)
-        set.mirror?.render(this.gl, set.scene, this.camera)
+        //HP: pantulan dan bayangan bergantian, satu bingkai satu
+        const semua = !quality.small || set !== this.terakhir, genap = this.giliran++ % 2 === 0
+        this.terakhir = set
+        this.gl.shadowMap.autoUpdate = semua || genap
+        if (semua || !genap) set.mirror?.render(this.gl, set.scene, this.camera)
         const k = 1 - Math.exp(-dt * 3.2)
         this.gelap.forEach((g, i) => (this.post.gelap[i] += (g - this.post.gelap[i]) * k))
         this.post.render(set.scene, set.look, set.mood.sunDir, this.pose.focus, this.pose.bokeh, dt)

@@ -1,8 +1,8 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture, SRGBColorSpace, Vector4 } from 'three'
 import { profile } from '../../data/profile'
 import { loadFonts, MONO, roundRect, SANS } from '../../engine/draw'
 
-export type Screen = { texture: CanvasTexture; update: (time: number) => void }
+export type Screen = { texture: CanvasTexture }
 
 const C = { bg: '#0a1222', bar: '#0e1a30', side: '#0c1628', line: '#1c2c4a', gutter: '#3d5073', text: '#c9d6ea', key: '#8fc1ff', str: '#a8e0c8', kw: '#ff9e8f', fn: '#cdb4ff', punc: '#8296b8', accent: '#4f8cff' }
 const LOGO = 'M322 33L543 475L759.5 42L824.5 42L543 605L322 163L101 605L36 605ZM555 42L771.5 475L988 42L1053 42L771.5 605L490 42ZM146.1 384.8L378 384.8L398.1 442L117.5 442Z'
@@ -19,7 +19,8 @@ const canvas = (w: number, h: number) => {
 }
 
 //layar monitor: editor kode. isinya diambil dari data asli di profile.json
-export function createMonitor(): Screen {
+//kursornya digambar di shader (letak di uv: x, y, lebar, tinggi), supaya kanvas tidak dikirim ulang tiap berkedip
+export function createMonitor(): Screen & { kursor: Vector4 } {
     const W = 1600, H = 900, { g, texture } = canvas(W, H)
     const { identity, skills } = profile
     const q = (s: string) => `'${s}'`
@@ -40,9 +41,9 @@ export function createMonitor(): Screen {
         [['export default ', C.kw], ['developer', C.fn]],
     ]
     const pohon = ['src', '  proyek', '    awak-punyo', '    routinely', '  skill', '  tentang', '    profil.ts', 'package.json', 'README.md']
-    let siap = false, nyala: boolean | null = null
+    const kursor = new Vector4()
 
-    const gambar = (kursor: boolean) => {
+    const gambar = () => {
         g.fillStyle = C.bg
         g.fillRect(0, 0, W, H)
         //bilah atas
@@ -100,11 +101,8 @@ export function createMonitor(): Screen {
                 x += cw * s.length
             }
         })
-        if (kursor) {
-            const n = baris[baris.length - 1].reduce((a, t) => a + t[0].length, 0)
-            g.fillStyle = '#ffffff'
-            g.fillRect(432 + cw * n + 4, atas + 10 * lh - 20, 4, 40)
-        }
+        const n = baris[baris.length - 1].reduce((a, t) => a + t[0].length, 0)
+        kursor.set((432 + cw * n + 4) / W, (atas + 10 * lh - 20) / H, 4 / W, 40 / H)
         //bilah bawah
         g.fillStyle = '#1d4fc4'
         g.fillRect(0, H - 40, W, 40)
@@ -116,20 +114,9 @@ export function createMonitor(): Screen {
         g.textAlign = 'left'
         texture.needsUpdate = true
     }
-    gambar(true)
-    void loadFonts().then(() => {
-        siap = true
-        nyala = null
-    })
-    return {
-        texture,
-        update(t) {
-            const k = t % 1.1 < 0.6
-            if (!siap || k === nyala) return
-            nyala = k
-            gambar(k)
-        },
-    }
+    gambar()
+    void loadFonts().then(gambar)
+    return { texture, kursor }
 }
 
 //layar HP: kartu kontak
@@ -176,5 +163,5 @@ export function createPhone(): Screen {
     }
     gambar()
     void loadFonts().then(gambar)
-    return { texture, update: () => undefined }
+    return { texture }
 }

@@ -231,7 +231,7 @@ ${GLSL_COMMON}
 uniform float uTerang; varying float vJ; varying vec3 vW;
 void main() {
     float debu = .6 + .8 * fbm3(vec2(vW.x + vW.z * .6, vW.y) * 1.3 + uTime * vec2(.12, .05));
-    float a = exp(-vJ * 3.4) * .34 + .008;
+    float a = exp(-vJ * 8.) * .3 * smoothstep(1., .5, vJ);
     gl_FragColor = vec4(vec3(.72, .85, 1.) * a * debu * uTerang * .5, 1.);
 }`,
         }),

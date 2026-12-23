@@ -63,11 +63,14 @@ async function buat(nama) {
         }
     const I = []
     for (let k = 0; k < idx.length; k += 3) if (tampak[idx[k]] | tampak[idx[k + 1]] | tampak[idx[k + 2]]) I.push(idx[k], idx[k + 1], idx[k + 2])
-    const kecil = sederhanakan(new Uint32Array(I), pos, T.target * 3, 0.0006, true)
-    const m = padatkan(kecil.idx, { POSITION: [pos, 3] })
-    m.attrs.NORMAL = [normalHalus(m.idx, m.attrs.POSITION[0]), 3]
-    console.log(nama, 'titik', NA * NR, 'segitiga awal', idx.length / 3, 'tampak', I.length / 3, 'akhir', m.idx.length / 3, 'galat', kecil.err.toFixed(5))
-    await tulisGlb(path.join(PUBLIK, `dunia/gunung-${nama}.glb`), [{ nama: 'Gunung', idx: m.idx, attrs: m.attrs }], { bitPos: 16 })
+    //-k = versi ringan untuk HP
+    for (const [akhiran, bagian, galat] of [['', 1, 0.0006], ['-k', 0.27, 0.002]]) {
+        const kecil = sederhanakan(new Uint32Array(I), pos, Math.round(T.target * bagian) * 3, galat, true)
+        const m = padatkan(kecil.idx, { POSITION: [pos, 3] })
+        m.attrs.NORMAL = [normalHalus(m.idx, m.attrs.POSITION[0]), 3]
+        console.log(nama + akhiran, 'titik', NA * NR, 'segitiga awal', idx.length / 3, 'tampak', I.length / 3, 'akhir', m.idx.length / 3, 'galat', kecil.err.toFixed(5))
+        await tulisGlb(path.join(PUBLIK, `dunia/gunung-${nama}${akhiran}.glb`), [{ nama: 'Gunung', idx: m.idx, attrs: m.attrs }], { bitPos: 16 })
+    }
 }
 
 const mau = process.argv[2] ? [process.argv[2]] : Object.keys(TEMPAT)

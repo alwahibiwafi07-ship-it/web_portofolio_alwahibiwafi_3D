@@ -239,7 +239,8 @@ export class Post {
     private ao: N8AOPostPass | null = null
     private bloom: BloomEffect
     private dof: DepthOfFieldEffect | null = null
-    private dofPass: EffectPass | null = null
+    private akhir: EffectPass
+    private akhirBuram: EffectPass | null = null
     private film = new FilmEffect()
     private frame = 0
 
@@ -256,14 +257,20 @@ export class Post {
             Object.assign(this.ao.configuration, { gammaCorrection: false, halfRes: true, aoSamples: 12, denoiseSamples: 4, denoiseRadius: 8, distanceFalloff: 0.6 })
             this.composer.addPass(this.ao)
         }
-        if (quality.dof) {
-            this.dof = new DepthOfFieldEffect(camera, { bokehScale: 3, resolutionScale: 0.5 })
-            this.dofPass = new EffectPass(camera, this.dof)
-            this.composer.addPass(this.dofPass)
-        }
         this.bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, mipmapBlur: true, intensity: 0.6, luminanceThreshold: 1, luminanceSmoothing: 0.4, radius: 0.78, levels: quality.small ? 5 : 7 })
+        //satu lintasan untuk semua efek akhir. ada dua susunan: dengan dan tanpa latar buram
         const last = quality.msaa ? [this.bloom, this.film] : [new SMAAEffect(), this.bloom, this.film]
-        this.composer.addPass(new EffectPass(camera, ...last))
+        this.akhir = new EffectPass(camera, ...last)
+        this.composer.addPass(this.akhir)
+        if (quality.dof) {
+            this.dof = new DepthOfFieldEffect(camera, { bokehScale: 3, resolutionScale: quality.tier === 'tinggi' ? 0.5 : 0.35 })
+            this.akhirBuram = new EffectPass(camera, this.dof, ...last)
+            this.akhirBuram.renderToScreen = true
+            this.composer.addPass(this.akhirBuram)
+            this.akhir.renderToScreen = true
+        }
+        //hanya gambar utama yang perlu msaa, hasil efek tidak
+        this.composer.outputBuffer.samples = 0
     }
 
     setSize(w: number, h: number) {
@@ -278,8 +285,9 @@ export class Post {
             this.ao.configuration.intensity = look.ao
             this.ao.configuration.aoRadius = look.aoRadius
         }
-        if (this.dof && this.dofPass) {
-            this.dofPass.enabled = bokeh > 0.05
+        if (this.dof && this.akhirBuram) {
+            this.akhirBuram.enabled = bokeh > 0.05
+            this.akhir.enabled = !this.akhirBuram.enabled
             this.dof.bokehScale = bokeh
             this.dof.cocMaterial.focusDistance = focus
             this.dof.cocMaterial.focusRange = focus * 0.55

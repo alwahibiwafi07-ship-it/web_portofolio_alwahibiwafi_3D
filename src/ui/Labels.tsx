@@ -14,9 +14,11 @@ export default function Labels() {
     const el = useRef<Partial<Record<LayerId, HTMLDivElement | null>>>({})
 
     useEffect(() => {
-        let raf = 0
+        let raf = 0, awal = 0
         const jalan = () => {
             raf = requestAnimationFrame(jalan)
+            //di balik layar pemuat label tergambar samar dulu, supaya tidak tersendat saat pertama tampil
+            if (awal++ < 40) return
             const lebar = window.innerWidth
             const muat = lebar >= 900 && labelAnchors.world !== null
             const urutan = LAYERS.map((id) => ({ id, a: labelAnchors.points[id] })).sort((p, q) => p.a.y - q.a.y)
@@ -32,9 +34,9 @@ export default function Labels() {
                 //tulisan digeser ke bawah kalau menabrak label di atasnya, garisnya mengikuti
                 const y = Math.max(a.y - NAIK, batas + JARAK)
                 batas = y
-                const kiri = a.x > lebar * 0.86
+                const kiri = a.x > lebar * 0.88 //terlalu ke tepi kanan: label dibalik ke kiri
                 e.style.opacity = show.toFixed(2)
-                e.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`
+                e.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)${kiri ? ' scaleX(-1)' : ''}`
                 e.dataset.sisi = kiri ? 'kiri' : 'kanan'
                 e.style.setProperty('--dy', `${(y - a.y).toFixed(1)}px`)
                 const dx = 26, dy = y - a.y

@@ -416,7 +416,8 @@
     top: 0.7em;
     bottom: 1.6em;
     width: 1px;
-    background: linear-gradient(var(--line), var(--accent));
+    /* warna polos: gradasi pertama di halaman membuat browser tersendat 0,2 detik */
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .jalur li {
@@ -581,7 +582,7 @@
     top: 0;
     width: 0;
     height: 0;
-    opacity: 0;
+    opacity: 0.02;
     will-change: transform;
 }
 
@@ -626,10 +627,6 @@
     text-shadow:
         0 0 14px rgb(4 9 20 / 0.95),
         0 1px 3px rgb(4 9 20 / 0.8);
-}
-
-.label [data-sisi='kiri'] {
-    scale: -1 1;
 }
 
 .label [data-sisi='kiri'] span {
