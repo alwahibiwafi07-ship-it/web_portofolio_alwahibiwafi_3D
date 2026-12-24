@@ -31,7 +31,7 @@ const MENU: [StopId, string][] = [
 ]
 
 export default function Nav() {
-    const siap = useFilm((s) => s.ready)
+    const siap = useFilm((s) => s.open)
     const kini = useJourney((s) => titik(s.segment))
     const awal = useJourney((s) => s.segment === 'hero' && s.local < 0.86)
     const lewat = useJourney((s) => segmentIndex(s.segment) <= segmentIndex('tunnel'))

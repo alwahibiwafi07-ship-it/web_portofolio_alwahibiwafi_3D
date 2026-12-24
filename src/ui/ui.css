@@ -105,7 +105,33 @@
 }
 
 .raksasa {
-    font-size: clamp(3.6rem, 8.4vw, 9rem);
+    font-size: min(9.6vw, 21svh, 11rem);
+}
+
+/* pembuka: gaya hurufnya sama dengan website profesional */
+.sapaan {
+    font-family: var(--sapa);
+    font-size: clamp(1.9rem, 2.7vw, 3rem);
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--accent-ink);
+}
+
+.noktah {
+    display: inline-block;
+    width: 0.17em;
+    height: 0.17em;
+    margin-left: 0.07em;
+    background: var(--accent);
+}
+
+.inti {
+    margin-top: 0.35rem;
+    font-size: clamp(0.82rem, 0.95vw, 1rem);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
 }
 
 .besar {
@@ -142,9 +168,6 @@
     color: var(--fg);
 }
 
-.peran + .pembuka {
-    margin-top: 0.4rem;
-}
 
 .meta {
     margin-top: 0.6rem;
@@ -868,6 +891,7 @@
 
 .lewati.is-awal {
     translate: 11.5rem 0;
+    transition-delay: 1.2s, 0s;
 }
 
 .lewati.is-on {
@@ -948,64 +972,12 @@
     color: var(--accent-ink);
 }
 
-/* ---------- layar pembuka & penutup ---------- */
+/* ---------- penutup saat loncat jauh (layar pembuka ada di index.html) ---------- */
 
-.muat,
 .tutup {
     position: fixed;
     inset: 0;
     background: var(--bg);
-}
-
-.muat {
-    z-index: 20;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 1.7rem;
-    font-size: 0.95rem;
-    color: var(--muted);
-}
-
-.muat b {
-    display: inline-block;
-    min-width: 2.8em;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--fg);
-}
-
-.muat-logo {
-    position: relative;
-    color: rgb(150 180 230 / 0.2);
-}
-
-.muat-logo svg {
-    display: block;
-    width: clamp(120px, 13vw, 190px);
-    height: auto;
-}
-
-.muat-logo .isi {
-    position: absolute;
-    inset: 0;
-    color: #fff;
-    clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0);
-    transition: clip-path 0.5s ease-out;
-}
-
-.muat.is-siap {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 1s ease 0.35s;
-}
-
-.muat.is-siap .muat-logo {
-    transform: scale(1.07);
-    transition: transform 1.4s var(--luncur);
-}
-
-.tutup {
     z-index: 2;
     display: grid;
     place-items: center;

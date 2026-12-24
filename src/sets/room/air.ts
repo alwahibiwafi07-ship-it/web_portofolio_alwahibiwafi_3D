@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, PlaneGeometry, Points, ShaderMaterial, Vector3, type PerspectiveCamera } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, NoBlending, PlaneGeometry, Points, ShaderMaterial, Vector3, type PerspectiveCamera } from 'three'
 import { rng } from '../../engine/geom'
 import { quality } from '../../engine/quality'
 import { GLSL_COMMON, shared } from '../../fx/uniforms'
@@ -21,20 +21,17 @@ float lewatJendela(vec3 p) {
     return a.x * a.y * b.x * b.y * daun;
 }`
 
-//berkas cahaya fajar: debu di udara menangkap sinar matahari (dihitung sepanjang garis pandang)
+//berkas cahaya dari jendela: debu di udara menangkap sinar bulan atau matahari (dihitung sepanjang garis pandang)
 export function createBeam() {
     const u = { ...shared(), uInv: { value: new Matrix4() }, uKuatB: { value: 0 }, uWarnaB: { value: new Color(1, 0.62, 0.32) } }
-    const m = new Mesh(
-        new PlaneGeometry(2, 2),
-        new ShaderMaterial({
-            uniforms: u,
-            transparent: true,
-            blending: AdditiveBlending,
-            depthTest: false,
-            depthWrite: false,
-            defines: { LANGKAH: quality.tier === 'tinggi' ? 22 : 12 },
-            vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
-            fragmentShader: /* glsl */ `
+    const material = new ShaderMaterial({
+        uniforms: u,
+        blending: NoBlending,
+        depthTest: false,
+        depthWrite: false,
+        defines: { LANGKAH: quality.small ? 14 : 30 },
+        vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
 ${JENDELA}
 uniform mat4 uInv; uniform float uKuatB; uniform vec3 uWarnaB; varying vec2 vP;
@@ -43,28 +40,24 @@ void main() {
     vec3 ro = cameraPosition, rd = normalize(f.xyz / f.w - ro);
     vec3 a = (vec3(${f(xl)}, 0., 0.) - ro) / rd, b = (vec3(${f(xr)}, ${f(h)}, ${f(zf)}) - ro) / rd, lo = min(a, b), hi = max(a, b);
     float t0 = max(max(lo.x, lo.y), max(lo.z, 0.)), t1 = min(min(hi.x, hi.y), hi.z);
-    if (t1 <= t0) discard;
-    float dt = (t1 - t0) / float(LANGKAH), t = t0 + dt * hash12(gl_FragCoord.xy + fract(uTime) * 61.), s = 0.;
+    gl_FragColor = vec4(0., 0., 0., 1.);
+    if (t1 <= t0) return;
+    float dt = (t1 - t0) / float(LANGKAH), t = t0 + dt * hash12(gl_FragCoord.xy), s = 0.;
     for (int i = 0; i < LANGKAH; i++) {
         vec3 p = ro + rd * t;
         s += lewatJendela(p) * (.6 + .8 * vnoise(p.xz * 2.3 + p.y * 1.7 + uTime * .06));
         t += dt;
     }
     float fase = .35 + 1.9 * pow(max(dot(rd, uSunDir), 0.), 3.);
-    gl_FragColor = vec4(uWarnaB * s * dt * fase * uKuatB, 1.);
+    gl_FragColor.rgb = uWarnaB * s * dt * fase * uKuatB;
 }`,
-        }),
-    )
-    m.frustumCulled = false
-    m.renderOrder = 900
-    m.layers.set(1)
+    })
     return {
-        mesh: m,
+        material,
         set(cam: PerspectiveCamera, kuat: number, warna: Color) {
             u.uInv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert()
             u.uKuatB.value = kuat
             u.uWarnaB.value.copy(warna)
-            m.visible = kuat > 0.001 && quality.tier !== 'rendah'
         },
     }
 }

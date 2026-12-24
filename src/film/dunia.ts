@@ -37,7 +37,11 @@ export class Dunia {
     async siapkan(kabar: (persen: number) => void, siap: () => void) {
         const d = this.director, sisa = new Set<StageSet>(Object.values(this.sets))
         const pertama = d.need() ?? this.sets.room
-        await d.prepare(pertama, new Loader((p) => kabar((p.done / Math.max(p.total, 1)) * 100)))
+        //0-78% = berkas diunduh, sisanya = shader & tekstur disiapkan (lamanya tidak bisa diketahui, jadi angkanya merayap)
+        let berkas = 0
+        const awal = performance.now()
+        const rayap = setInterval(() => kabar(berkas * 78 + 20 * (1 - Math.exp(-(performance.now() - awal) / 4200))), 60)
+        await d.prepare(pertama, new Loader((p) => (berkas = p.done / Math.max(p.total, 1)))).finally(() => clearInterval(rayap))
         sisa.delete(pertama)
         d.resize()
         d.start()

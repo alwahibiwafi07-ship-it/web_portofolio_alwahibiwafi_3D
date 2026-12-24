@@ -33,7 +33,7 @@ const bt = (k: number) => B.start + (B.end - B.start) * k
 //dunia Awak Punyo: tepi timur Danau Singkarak saat senja, rumah makan bagonjong dibangun di tengah sawah
 export class Valley extends StageSet {
     track = new Track([
-        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32, f: 60 },
+        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
         { t: B.start, p: [-11.5, 3.6, 62], l: [0, 8.6, 0], fov: 35 },
         { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-0.5, 9, 0], fov: 38 },
         { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.4, 0], fov: 40 },
@@ -45,7 +45,7 @@ export class Valley extends StageSet {
         { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
     ])
     override tegak = new Track([
-        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32, f: 60 },
+        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
         { t: B.start, p: [-11.5, 3.6, 62], l: [-2, 8, 0], fov: 35 },
         { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-1, 8, 0], fov: 38 },
         { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.6, 0], fov: 40 },

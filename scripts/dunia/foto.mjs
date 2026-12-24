@@ -6,9 +6,11 @@ import { AKAR, PUBLIK } from './alat.mjs'
 
 const O = path.join(PUBLIK, 'dunia/foto'), A = path.join(AKAR, 'assets/sumatra')
 fs.mkdirSync(O, { recursive: true })
-const tulis = async (s, nama) => console.log(nama, ((await s.webp({ quality: 80 }).toFile(path.join(O, nama + '.webp'))).size / 1024).toFixed(0) + ' KB')
+const tulis = async (s, nama, quality = 84) => console.log(nama, ((await s.webp({ quality, smartSubsample: true, effort: 6 }).toFile(path.join(O, nama + '.webp'))).size / 1024).toFixed(0) + ' KB')
 await Promise.all([
-    tulis(sharp(path.join(PUBLIK, 'certificates/sertifikat-bootcamp-dumbways.jpg')).resize(1100), 'sertifikat'),
-    tulis(sharp(path.join(AKAR, '../Website Profesional Alwahibi wafi/public/images/foto-profil-880.webp')).resize(560), 'profil'),
-    ...Object.entries({ jam: 'jam-gadang', ngarai: 'ngarai-sianok', pagaruyung: 'istana-pagaruyung', singkarak: 'danau-singkarak', masjid: 'masjid-agung-solok' }).map(([n, f]) => tulis(sharp(path.join(A, f + '.jpg')).resize(480, 480, { fit: 'cover', position: 'attention' }), n)),
+    tulis(sharp(path.join(PUBLIK, 'certificates/sertifikat-bootcamp-dumbways.jpg')), 'sertifikat', 88),
+    tulis(sharp(path.join(AKAR, '../Website Profesional Alwahibi wafi/assets/foto-profil.jpg')).resize(1000, 1200, { fit: 'cover' }), 'profil', 86),
+    ...Object.entries({ jam: 'jam-gadang', ngarai: 'ngarai-sianok', pagaruyung: 'istana-pagaruyung', singkarak: 'danau-singkarak', masjid: 'masjid-agung-solok' }).map(([n, f]) =>
+        tulis(sharp(path.join(A, f + '.jpg')).resize(800, 800, { fit: 'cover', position: 'attention' }).sharpen({ sigma: 0.6, m1: 0.5, m2: 1 }), n, 80),
+    ),
 ])

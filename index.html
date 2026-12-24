@@ -22,14 +22,140 @@
         <meta name="color-scheme" content="dark" />
         <!-- isi kamar (berkas terbesar) mulai diunduh sejak awal, tanpa mendahului kode -->
         <link rel="preload" href="/dunia/kamar.glb" as="fetch" crossorigin fetchpriority="low" />
-        <!-- latar gelap sejak awal supaya tidak berkedip putih sebelum css & js termuat -->
+        <link rel="preload" href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+        <!-- layar pembuka: sama dengan website profesional (components/Intro.tsx + index.css di sana).
+             ditulis di sini supaya tampil sebelum javascript selesai diunduh; angkanya digerakkan src/ui/Loader.tsx -->
         <style>
+            @font-face {
+                font-family: 'Anton';
+                font-display: block;
+                src: url('/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'JetBrains Mono Variable';
+                font-weight: 100 800;
+                font-display: swap;
+                src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+            }
             html {
                 background: #060d1b;
             }
+            .intro {
+                --p: 0;
+                position: fixed;
+                inset: 0;
+                z-index: 90;
+                pointer-events: none;
+                color: #eef3fa;
+            }
+            /* 5 kolom yang naik bergantian, membentuk anak tangga saat menyingkir */
+            .intro-kolom {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: calc(var(--i) * 20%);
+                width: 20.2%;
+                background: #0b1628;
+            }
+            .intro-kolom::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 2px;
+                background: #2563eb;
+            }
+            .intro-isi {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-content: center;
+                justify-items: center;
+            }
+            .intro-nama {
+                margin: 0;
+                font: 400 clamp(2.5rem, 8vw, 5rem) / 1 'Anton', Impact, 'Arial Narrow', sans-serif;
+                letter-spacing: 0.01em;
+                text-transform: uppercase;
+                animation: intro-muncul 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
+            }
+            .intro-garis {
+                position: relative;
+                margin-top: 1.25rem;
+                width: min(18rem, 70vw);
+                height: 2px;
+                background: rgb(148 163 184 / 0.24);
+                overflow: hidden;
+            }
+            .intro-garis::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: #4f8cff;
+                transform-origin: left;
+                transform: scaleX(calc(var(--p) / 100));
+            }
+            .intro-bawah {
+                margin-top: 0.75rem;
+                width: min(18rem, 70vw);
+                display: flex;
+                justify-content: space-between;
+                font: 400 11px/1.6 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+                letter-spacing: 0.2em;
+                text-transform: uppercase;
+                color: #7f8ca3;
+            }
+            .intro.is-buka .intro-isi {
+                animation: intro-pudar 0.35s ease forwards;
+            }
+            .intro.is-buka .intro-kolom {
+                animation: intro-naik 0.75s cubic-bezier(0.7, 0, 0.2, 1) calc(0.15s + var(--i) * 75ms) forwards;
+            }
+            @keyframes intro-muncul {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+            }
+            @keyframes intro-pudar {
+                to {
+                    opacity: 0;
+                    transform: translateY(-12px);
+                }
+            }
+            @keyframes intro-naik {
+                to {
+                    transform: translateY(-101%);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .intro.is-buka {
+                    opacity: 0;
+                }
+            }
         </style>
+        <noscript>
+            <style>
+                .intro {
+                    display: none;
+                }
+            </style>
+        </noscript>
     </head>
     <body>
+        <div id="muat" class="intro" role="progressbar" aria-label="Menyiapkan dunia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="intro-kolom" style="--i: 0"></span>
+            <span class="intro-kolom" style="--i: 1"></span>
+            <span class="intro-kolom" style="--i: 2"></span>
+            <span class="intro-kolom" style="--i: 3"></span>
+            <span class="intro-kolom" style="--i: 4"></span>
+            <div class="intro-isi" aria-hidden="true">
+                <p class="intro-nama">Alwahibi Wafi</p>
+                <div class="intro-garis"></div>
+                <div class="intro-bawah"><span>Portofolio</span><span class="intro-angka">0%</span></div>
+            </div>
+        </div>
         <div id="root"></div>
         <!-- JavaScript mati: dunia 3D tidak bisa jalan, arahkan ke versi biasa -->
         <noscript>

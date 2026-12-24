@@ -2,7 +2,7 @@ import { CanvasTexture, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Shad
 import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { patch } from '../../fx/patch'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
 
 //gambar rancangan tiap layar, kotaknya pas dengan tampilan aslinya (ukuran asli 520 x 970)
 function wireframe(k: number) {
@@ -163,6 +163,7 @@ export async function createTotems(l: Loader, at: { x: number; z: number; r: num
                 vertexShader: /* glsl */ `varying vec2 vU; varying vec3 vW; varying vec3 vN; void main() { vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
                 fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
+${GLSL_TAJAM}
 uniform sampler2D tRancang; uniform sampler2D tAsli; uniform float uTarik; uniform float uNyata; uniform float uTerang;
 varying vec2 vU; varying vec3 vW; varying vec3 vN;
 void main() {
@@ -173,7 +174,7 @@ void main() {
     r = r * gores + vec3(.3, .6, 1.4) * exp(-pow((s - uTarik * 1.12) * 60., 2.)) * step(uTarik, .985) * step(.01, uTarik);
     float batas = uNyata * 1.2 - .1;
     float n = smoothstep(batas + .012, batas - .012, vU.y);
-    vec3 a = texture2D(tAsli, vU).rgb;
+    vec3 a = tajam(tAsli, vU);
     a = pow(a, vec3(1.12));
     vec3 c = mix(r, a, n) + vec3(.4, .7, 1.6) * exp(-pow((vU.y - batas) * 80., 2.)) * step(.001, uNyata) * step(uNyata, .999);
     //titik-titik LED hanya terlihat dari dekat

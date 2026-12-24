@@ -8,7 +8,7 @@ import { createLook, StageSet, type Frame } from '../../engine/StageSet'
 import { Track, type Key } from '../../engine/Track'
 import { GLSL_MIRROR, Mirror, NO_MIRROR } from '../../fx/Mirror'
 import { GLSL_WATER } from '../../fx/Water'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, GLSL_TAJAM, shared, U } from '../../fx/uniforms'
 import { archGeometry, axis, floorGeometry, HALF, LENGTH, rockGeometry, side, STEP, tangent, TOP } from './shape'
 import { SIGN, signTexture } from './signs'
 
@@ -270,9 +270,10 @@ void main() {
                 vertexShader: 'varying vec2 vU; varying vec3 vW; void main() { vU = vec2(uv.x, 1. - uv.y); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
                 fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
+${GLSL_TAJAM}
 uniform sampler2D tP; uniform float uNyala; uniform float uTulis; varying vec2 vU; varying vec3 vW;
 void main() {
-    vec3 c = texture2D(tP, vU).rgb;
+    vec3 c = tajam(tP, vU);
     c = pow(c, vec3(1.1)) * 1.25;
     //tulisan menyala dari kiri ke kanan
     float g = smoothstep(uTulis * 1.25, uTulis * 1.25 - .12, vU.x);
@@ -379,21 +380,21 @@ function keys(tegak: boolean): Key[] {
     }
     const T0 = SIGN_PHASE.start, T1 = SIGN_PHASE.end
     //selama judul tampil, kamera di antara dua lengkung supaya lampunya tidak menabrak tulisan
-    k.push({ t: 0, p: pos(-0.2, 0, 1.55), l: pos(9.5, 0, 1.75), fov: 50, f: 9, b: 0.25 })
-    k.push({ t: T0 - 0.015, p: pos(2.2, 0, 1.58), l: pos(11.8, 0, 1.75), fov: 50, f: 9, b: 0.25 })
+    k.push({ t: 0, p: pos(-0.2, 0, 1.55), l: pos(9.5, 0, 1.75), fov: 50 })
+    k.push({ t: T0 - 0.015, p: pos(2.2, 0, 1.58), l: pos(11.8, 0, 1.75), fov: 50 })
     for (let i = 0; i < NG; i++) {
         const { s, p } = SIGNS[i], q = kiri(i), t = T0 + ((T1 - T0) * (i + 0.62)) / NG
         const a = axis(s + 5)
         //layar tegak: papan tepat di tengah, sedikit lebih jauh supaya muat
-        if (tegak) k.push({ t, p: pos(s - 4.9, -q * 0.7, 1.62), l: [p.x, 1.9, p.z], fov: 48, f: 5.2, b: 0.35 })
-        else k.push({ t, p: pos(s - 4.2, -q * 1.0, 1.62), l: [p.x * 0.66 + a.x * 0.34, 1.88, p.z * 0.66 + a.z * 0.34], fov: 50, f: 4.6, b: 0.35 })
+        if (tegak) k.push({ t, p: pos(s - 4.9, -q * 0.7, 1.62), l: [p.x, 1.9, p.z], fov: 48 })
+        else k.push({ t, p: pos(s - 4.2, -q * 1.0, 1.62), l: [p.x * 0.66 + a.x * 0.34, 1.88, p.z * 0.66 + a.z * 0.34], fov: 50 })
         if (i < NG - 1) {
             const m = (s + at(i + 1)) / 2 - 1.2
-            k.push({ t: t + (0.5 * (T1 - T0)) / NG, p: pos(m, 0, 1.6), l: pos(m + 9, 0, 1.8), fov: 52, f: 8, b: 0.3 })
+            k.push({ t: t + (0.5 * (T1 - T0)) / NG, p: pos(m, 0, 1.6), l: pos(m + 9, 0, 1.8), fov: 52 })
         }
     }
-    k.push({ t: 0.94, p: pos(LENGTH - 13, 0, 1.6), l: pos(LENGTH + 6, 0, 1.9), fov: 50, f: 14, b: 0.2 })
-    k.push({ t: 1, p: pos(LENGTH - 1.5, 0, 1.6), l: pos(LENGTH + 16, 0, 1.9), fov: 54, f: 14, b: 0 })
+    k.push({ t: 0.94, p: pos(LENGTH - 13, 0, 1.6), l: pos(LENGTH + 6, 0, 1.9), fov: 50 })
+    k.push({ t: 1, p: pos(LENGTH - 1.5, 0, 1.6), l: pos(LENGTH + 16, 0, 1.9), fov: 54 })
     return k
 }
 
@@ -450,18 +451,18 @@ function dust(keluar: { value: number }) {
     const m = new Points(
         g,
         new ShaderMaterial({
-            uniforms: { ...shared(), uKeluar: keluar },
+            uniforms: { ...shared(), uKeluar: keluar, uRes: U.uRes },
             transparent: true,
             depthWrite: false,
             blending: AdditiveBlending,
             vertexShader: `${GLSL_COMMON}
-attribute float acak; varying float vA;
+attribute float acak; uniform vec2 uRes; varying float vA;
 void main() {
     vec3 p = position + vec3(sin(uTime * .21 + acak * 40.), sin(uTime * .13 + acak * 90.), sin(uTime * .17 + acak * 60.)) * .22;
     vec4 v = viewMatrix * vec4(p, 1.);
     float d = -v.z;
     vA = smoothstep(.35, 1.4, d) * smoothstep(17., 5., d) * (.25 + .75 * acak);
-    gl_PointSize = clamp((1.2 + acak * 2.2) * 9. / max(d, .4), 1., 9.);
+    gl_PointSize = clamp((1.2 + acak * 2.2) * 9. / max(d, .4), 1., 9.) * max(uRes.y / 1000., 1.);
     gl_Position = projectionMatrix * v;
 }`,
             fragmentShader: `varying float vA; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(.5, .68, 1.) * exp(-r * r * 18.) * vA * .32, 1.); }`,

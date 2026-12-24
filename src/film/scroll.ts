@@ -40,12 +40,12 @@ export class Scroll {
     }
 
     //loncat = langsung, selain itu digulirkan halus
-    to(p: number, loncat = false) {
+    to(p: number, loncat = false, detik?: number) {
         this.limit = batas()
         const y = p * this.limit
         if (this.lenis && !loncat) {
             this.lenis.resize()
-            this.lenis.scrollTo(y, { duration: Math.min(2.4, 0.7 + Math.abs(y - window.scrollY) / 3200), easing: halus, force: true })
+            this.lenis.scrollTo(y, { duration: detik ?? Math.min(2.4, 0.7 + Math.abs(y - window.scrollY) / 3200), easing: halus, force: true })
             return
         }
         this.lenis?.resize()

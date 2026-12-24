@@ -1,127 +1,153 @@
 import { CanvasTexture, SRGBColorSpace, Vector4 } from 'three'
 import { profile } from '../../data/profile'
 import { loadFonts, MONO, pena, roundRect, SANS } from '../../engine/draw'
+import { quality } from '../../engine/quality'
 
 export type Screen = { texture: CanvasTexture }
 
-const C = { bg: '#0a1222', bar: '#0e1a30', side: '#0c1628', line: '#1c2c4a', gutter: '#3d5073', text: '#c9d6ea', key: '#8fc1ff', str: '#a8e0c8', kw: '#ff9e8f', fn: '#cdb4ff', punc: '#8296b8', accent: '#4f8cff' }
+const C = { bg: '#0a1222', bar: '#0e1a30', line: '#1c2c4a', gutter: '#4a5f88', text: '#d3def0', key: '#8fc1ff', str: '#a8e0c8', kw: '#ff9e8f', fn: '#cdb4ff', punc: '#8ea2c6', accent: '#4f8cff' }
 const LOGO = 'M322 33L543 475L759.5 42L824.5 42L543 605L322 163L101 605L36 605ZM555 42L771.5 475L988 42L1053 42L771.5 605L490 42ZM146.1 384.8L378 384.8L398.1 442L117.5 442Z'
 
-const canvas = (w: number, h: number) => {
+//w x h = ukuran gambar kerja, k = kerapatannya di tekstur
+const canvas = (w: number, h: number, k: number) => {
     const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
+    c.width = w * k
+    c.height = h * k
+    const g = pena(c)
+    g.scale(k, k)
     const texture = new CanvasTexture(c)
     texture.colorSpace = SRGBColorSpace
     texture.flipY = false
-    texture.anisotropy = 8
-    return { g: pena(c), texture }
+    texture.anisotropy = quality.aniso
+    return { g, texture }
 }
 
-//layar monitor: editor kode. isinya diambil dari data asli di profile.json
-//kursornya digambar di shader (letak di uv: x, y, lebar, tinggi), supaya kanvas tidak dikirim ulang tiap berkedip
-export function createMonitor(): Screen & { kursor: Vector4 } {
-    const W = 1600, H = 900, { g, texture } = canvas(W, H)
-    const { identity, skills } = profile
+//layar monitor: kode di kiri, jendela pratinjau di kanan. isinya diambil dari data asli di profile.json.
+//kursor & isi pratinjau (dunia proyek pertama) digambar di shader, jadi kanvasnya tidak dikirim ulang
+export const EDITOR = { w: 1600, h: 900, atas: 152, baris: 71, kiri: 124, huruf: 42, pratinjau: [1052, 330, 512, 288] } as const
+export type Monitor = Screen & {
+    kursor: Vector4 //uv: x, y, lebar, tinggi
+    pratinjau: Vector4 //uv: pusat x, pusat y, setengah lebar, setengah tinggi
+    ketik: Vector4 //uv: awal kolom, awal baris, lebar huruf, tinggi baris
+    huruf: number //jumlah huruf kalau diketik dari awal
+}
+
+export function createMonitor(): Monitor {
+    const { w: W, h: H, atas, baris: lh, kiri, huruf, pratinjau: [px, py, pw, ph] } = EDITOR
+    const { g, texture } = canvas(W, H, quality.small ? 1 : 1.6)
+    const { identity, skills, worlds } = profile
     const q = (s: string) => `'${s}'`
     type Tok = [string, string]
     const isi = (k: string, v: string): Tok[] => [['    ' + k, C.key], [': ', C.punc], [q(v), C.str], [',', C.punc]]
     const daftar = (k: string, v: string[]): Tok[] => [['    ' + k, C.key], [': [', C.punc], ...v.flatMap((s, i): Tok[] => [[q(s), C.str], [i < v.length - 1 ? ', ' : '', C.punc]]), ['],', C.punc]]
     const baris: Tok[][] = [
-        [['//portofolio ini dibuat dari nol', C.gutter]],
         [['const ', C.kw], ['developer', C.fn], [' = {', C.punc]],
         isi('nama', identity.name),
         isi('peran', identity.role),
         isi('asal', identity.origin),
         isi('domisili', identity.location),
-        daftar('stack', skills.mostUsed.slice(0, 3)),
-        daftar('proyek', ['Awak Punyo', 'Routinely']),
+        daftar('stack', skills.mostUsed.slice(0, 2)),
         [['}', C.punc]],
         [],
         [['export default ', C.kw], ['developer', C.fn]],
     ]
-    const pohon = ['src', '  proyek', '    awak-punyo', '    routinely', '  skill', '  tentang', '    profil.ts', 'package.json', 'README.md']
-    const kursor = new Vector4()
+    const panjang = baris.map((t) => t.reduce((a, [s]) => a + s.length, 0))
+    const cw = huruf * 0.6 //huruf JetBrains Mono selalu selebar ini
+    const n = panjang.length - 1
+    const kursor = new Vector4((kiri + cw * panjang[n] + 5) / W, (atas + n * lh - 26) / H, 4.5 / W, 52 / H)
 
     const gambar = () => {
         g.fillStyle = C.bg
         g.fillRect(0, 0, W, H)
-        //bilah atas
+        //bilah atas + tab
         g.fillStyle = C.bar
-        g.fillRect(0, 0, W, 64)
+        g.fillRect(0, 0, W, 72)
         ;['#ff6b5e', '#f6be4f', '#5fcf6a'].forEach((c, i) => {
             g.fillStyle = c
             g.beginPath()
-            g.arc(36 + i * 28, 32, 8, 0, 7)
+            g.arc(38 + i * 30, 36, 9, 0, 7)
             g.fill()
         })
-        //daftar berkas
-        g.fillStyle = C.side
-        g.fillRect(0, 64, 330, H - 64 - 40)
-        g.fillStyle = C.line
-        g.fillRect(330, 64, 2, H - 104)
+        g.fillStyle = C.bg
+        g.fillRect(150, 10, 232, 62)
+        g.fillStyle = C.accent
+        g.fillRect(150, 10, 232, 3)
         g.textBaseline = 'middle'
         g.textAlign = 'left'
-        pohon.forEach((t, i) => {
-            const n = t.length - t.trimStart().length, y = 118 + i * 46
-            if (t.includes('profil.ts')) {
-                g.fillStyle = '#16294a'
-                g.fillRect(0, y - 22, 330, 44)
-            }
-            g.fillStyle = t.includes('profil.ts') ? '#ffffff' : C.punc
-            g.font = `500 24px ${SANS}`
-            g.fillText((t.includes('.') ? '   ' : '▾ ') + t.trim(), 28 + n * 12, y)
-        })
-        //tab
-        g.fillStyle = C.bg
-        g.fillRect(332, 64, 230, 56)
-        g.fillStyle = C.accent
-        g.fillRect(332, 64, 230, 3)
+        g.fillStyle = '#5aa2ff'
+        g.font = `700 25px ${SANS}`
+        g.fillText('TS', 174, 43)
         g.fillStyle = C.text
-        g.font = `600 24px ${SANS}`
-        g.fillText('profil.ts', 372, 94)
-        g.fillStyle = C.bar
-        g.fillRect(562, 64, W - 562, 56)
+        g.font = `600 27px ${SANS}`
+        g.fillText('profil.ts', 220, 42)
         //kode
-        const lh = 58, atas = 172
-        g.font = `500 33px ${MONO}`
-        const cw = g.measureText('M').width
+        g.font = `500 ${huruf}px ${MONO}`
         g.fillStyle = '#101d36'
-        g.fillRect(334, atas + 10 * lh - 29, W, lh)
+        g.fillRect(0, atas + n * lh - lh / 2, W, lh)
         baris.forEach((t, i) => {
             const y = atas + i * lh
             g.fillStyle = C.gutter
             g.textAlign = 'right'
-            g.fillText(String(i + 1), 400, y)
+            g.font = `500 30px ${MONO}`
+            g.fillText(String(i + 1), 84, y)
             g.textAlign = 'left'
-            let x = 432
+            g.font = `500 ${huruf}px ${MONO}`
+            let x = kiri
             for (const [s, c] of t) {
                 g.fillStyle = c
                 g.fillText(s, x, y)
                 x += cw * s.length
             }
         })
-        const n = baris[baris.length - 1].reduce((a, t) => a + t[0].length, 0)
-        kursor.set((432 + cw * n + 4) / W, (atas + 10 * lh - 20) / H, 4 / W, 40 / H)
+        //bingkai jendela pratinjau
+        g.shadowColor = 'rgba(0,0,0,.55)'
+        g.shadowBlur = 46
+        g.shadowOffsetY = 16
+        roundRect(g, px - 2, py - 50, pw + 4, ph + 52, 14)
+        g.fillStyle = '#16264a'
+        g.fill()
+        g.shadowColor = 'transparent'
+        g.shadowBlur = g.shadowOffsetY = 0
+        g.fillStyle = '#5aa2ff'
+        g.beginPath()
+        g.arc(px + 26, py - 25, 6, 0, 7)
+        g.fill()
+        g.fillStyle = C.text
+        g.font = `600 23px ${SANS}`
+        g.fillText(worlds.worldAwak.title, px + 46, py - 24)
+        g.fillStyle = '#070e1c'
+        g.fillRect(px, py, pw, ph)
+        //kerangka halaman, terlihat selama dunianya masih dimuat
+        g.fillStyle = '#14233f'
+        for (const [x, y, w, h] of [[36, 40, 190, 26], [36, 84, 280, 12], [36, 106, 240, 12], [36, 146, 132, 100], [186, 146, 132, 100], [336, 146, 132, 100]]) {
+            roundRect(g, px + x, py + y, w, h, 6)
+            g.fill()
+        }
         //bilah bawah
         g.fillStyle = '#1d4fc4'
-        g.fillRect(0, H - 40, W, 40)
+        g.fillRect(0, H - 44, W, 44)
         g.fillStyle = '#ffffff'
-        g.font = `600 20px ${SANS}`
-        g.fillText('main', 28, H - 19)
+        g.font = `600 22px ${SANS}`
+        g.fillText('main', 30, H - 21)
         g.textAlign = 'right'
-        g.fillText('TypeScript', W - 28, H - 19)
+        g.fillText('TypeScript', W - 30, H - 21)
         g.textAlign = 'left'
         texture.needsUpdate = true
     }
     gambar()
     void loadFonts().then(gambar)
-    return { texture, kursor }
+    return {
+        texture,
+        kursor,
+        pratinjau: new Vector4((px + pw / 2) / W, (py + ph / 2) / H, pw / 2 / W, ph / 2 / H),
+        ketik: new Vector4(kiri / W, (atas - lh / 2) / H, cw / W, lh / H),
+        huruf: baris.length * 40,
+    }
 }
 
 //layar HP: kartu kontak
 export function createPhone(): Screen {
-    const W = 560, H = 1194, { g, texture } = canvas(W, H)
+    const W = 560, H = 1194, { g, texture } = canvas(W, H, quality.small ? 1 : 1.5)
     const { identity, contacts } = profile
     const gambar = () => {
         const l = g.createLinearGradient(0, 0, 0, H)

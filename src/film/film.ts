@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { reducedMotion } from '../engine/quality'
 import type { Dunia } from './dunia'
 import { journey, progressOf, type JourneyState, type SegmentId } from './journey'
 import { Scroll } from './scroll'
@@ -11,12 +12,13 @@ unduh.catch(() => {}) //kegagalannya ditangani di start()
 //kamar malam → menembus monitor → Awak Punyo → Routinely → lorong skill → kamar saat fajar
 export type FilmState = {
     ready: boolean //adegan pertama siap ditonton
+    open: boolean //layar pembuka sudah menyingkir, tulisan boleh masuk
     percent: number
     cover: boolean //layar ditutup sebentar (loncat jauh, atau adegan berikutnya belum siap)
     failed: boolean //perangkat tidak bisa menampilkan 3d
 }
 
-let state: FilmState = { ready: false, percent: 0, cover: false, failed: false }
+let state: FilmState = { ready: false, open: false, percent: 0, cover: false, failed: false }
 const pendengar = new Set<() => void>()
 const ubah = (o: Partial<FilmState>) => {
     if (Object.entries(o).every(([k, v]) => state[k as keyof FilmState] === v)) return
@@ -38,7 +40,7 @@ export function useFilm<T>(pilih: (s: FilmState) => T): T {
 //gelap lembut di belakang tulisan: kiri, kanan, bawah. mengikuti letak tulisan yang sedang tampil
 function gelapUntuk({ segment: s, local: t }: JourneyState): [number, number, number] {
     let kuat = 0, kanan = false
-    if (s === 'hero') kuat = t < 0.86 ? 0.8 : 0
+    if (s === 'hero') kuat = t < 0.86 ? 0.5 : 0
     else if (s === 'worldAwak' || s === 'worldRoutinely') kuat = t < 0.02 || t > 0.92 ? 0 : t < 0.6 ? 0.84 : 1.2
     else if (s === 'tunnel') kuat = t < 0.12 ? 0.75 : 0
     else if (s === 'about') {
@@ -57,6 +59,18 @@ class Film {
     private dunia: Dunia | null = null
     private scroll: Scroll | null = null
     private loncat = false
+
+    get state() {
+        return state
+    }
+
+    //layar pembuka mulai menyingkir: kamar dinyalakan, tulisan menyusul sesaat kemudian
+    buka() {
+        if (!state.ready || state.open) return
+        this.scroll?.lock(false)
+        this.dunia?.sets.room.nyalakan()
+        setTimeout(() => ubah({ open: true }), 400)
+    }
 
     async start(canvas: HTMLCanvasElement) {
         if (this.scroll) return
@@ -83,10 +97,7 @@ class Film {
             }
             await dunia.siapkan(
                 (persen) => !state.ready && ubah({ percent: Math.max(state.percent, Math.min(99, Math.round(persen))) }),
-                () => {
-                    this.scroll?.lock(false)
-                    ubah({ ready: true, percent: 100 })
-                },
+                () => ubah({ ready: true, percent: 100 }),
             )
         } catch (e) {
             console.error(e)
@@ -97,7 +108,6 @@ class Film {
     //perangkat tidak bisa menampilkan 3d: tulisannya tetap bisa dibaca sambil digulir
     private gagal() {
         if (state.failed) return
-        this.scroll?.lock(false)
         ubah({ failed: true, ready: true, cover: false })
         const jalan = (ms: number) => {
             this.scroll?.raf(ms)
@@ -112,7 +122,7 @@ class Film {
         if (!s) return
         const p = progressOf(id, local)
         const dekat = Math.abs(p - journey.get().progress) < 0.09
-        if (state.failed || !state.ready || dekat) return s.to(p, state.failed)
+        if (state.failed || !state.open || dekat) return s.to(p, state.failed)
         //jauh: tutup layar, loncat, lalu buka lagi (bukan ngebut melewati semua dunia)
         this.loncat = true
         ubah({ cover: true })
@@ -121,6 +131,13 @@ class Film {
         this.dunia?.director.jump()
         await tunggu(120)
         this.loncat = false
+    }
+
+    //"Lihat proyek" di pembuka: kamera terbang sendiri menembus layar monitor ke proyek pertama
+    terbang() {
+        const p = progressOf('worldAwak', 0.07)
+        if (state.failed || reducedMotion()) return void this.go('worldAwak', 0.07)
+        this.scroll?.to(p, false, 4.4)
     }
 
     lock(ya: boolean) {
@@ -138,7 +155,7 @@ class Film {
                 return dunia()?.sets
             },
             ready: new Promise<void>((r) => {
-                const cek = () => (state.ready ? r() : setTimeout(cek, 50))
+                const cek = () => (state.open ? r() : setTimeout(cek, 50))
                 cek()
             }),
             set: (p: number) => {

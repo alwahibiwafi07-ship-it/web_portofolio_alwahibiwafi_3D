@@ -1,24 +1,45 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { profile } from '../data/profile'
-import { useFilm } from '../film/film'
+import { film, useFilm } from '../film/film'
 import { cx } from './bits'
-import { Logo } from './Logo'
 
 const { loader } = profile.ui
+const MIN = 1100 //layar pembuka paling singkat tampil selama ini (md)
 
-//layar pembuka: monogram AW terisi sesuai kemajuan memuat, lalu terbuka
+//layar pembuka (rangkanya di index.html): garis & angka mengikuti kemajuan memuat yang sebenarnya,
+//lalu kelima kolomnya naik bergantian seperti di website profesional
+function pembuka(el: HTMLElement) {
+    const angka = el.querySelector('.intro-angka')!
+    const awal = performance.now()
+    let n = 0, lalu = awal, id = 0
+    const jalan = (ms: number) => {
+        const dt = Math.min(0.1, Math.max(0, (ms - lalu) / 1000)), { ready, percent } = film.state
+        lalu = ms
+        const beda = (ready ? 100 : percent) - n
+        n = Math.min(100, n + Math.max(0, beda) * (1 - Math.exp(-dt * 6)) + (ready ? dt * 40 : 0))
+        el.style.setProperty('--p', n.toFixed(2))
+        angka.textContent = Math.floor(n) + '%'
+        el.setAttribute('aria-valuenow', String(Math.floor(n)))
+        if (n < 100 || ms - awal < MIN) {
+            id = requestAnimationFrame(jalan)
+            return
+        }
+        el.classList.add('is-buka')
+        film.buka()
+        setTimeout(() => el.remove(), 1500)
+    }
+    id = requestAnimationFrame(jalan)
+    return () => cancelAnimationFrame(id)
+}
+
 export default function Loader() {
-    const siap = useFilm((s) => s.ready)
-    const persen = useFilm((s) => s.percent)
     const tutup = useFilm((s) => s.cover)
-    const [hilang, setHilang] = useState(false)
     const [lama, setLama] = useState(false)
 
     useEffect(() => {
-        if (!siap) return
-        const t = setTimeout(() => setHilang(true), 1400)
-        return () => clearTimeout(t)
-    }, [siap])
+        const el = document.getElementById('muat')
+        return el ? pembuka(el) : film.buka()
+    }, [])
 
     //tulisan "menyiapkan" hanya muncul kalau penutupnya bertahan lama
     useEffect(() => {
@@ -31,23 +52,10 @@ export default function Loader() {
     }, [tutup])
 
     return (
-        <>
-            <div className={cx('tutup', tutup && 'is-on')} aria-hidden={!tutup}>
-                <p className={cx(lama && 'is-on')} role="status">
-                    {lama ? loader.slow : ''}
-                </p>
-            </div>
-            {!hilang && (
-                <div className={cx('muat', siap && 'is-siap')} role="progressbar" aria-label={loader.status} aria-valuemin={0} aria-valuemax={100} aria-valuenow={persen}>
-                    <div className="muat-logo" style={{ '--p': persen / 100 } as CSSProperties}>
-                        <Logo />
-                        <Logo className="isi" />
-                    </div>
-                    <p aria-hidden="true">
-                        {loader.status} <b>{persen}%</b>
-                    </p>
-                </div>
-            )}
-        </>
+        <div className={cx('tutup', tutup && 'is-on')} aria-hidden={!tutup}>
+            <p className={cx(lama && 'is-on')} role="status">
+                {lama ? loader.slow : ''}
+            </p>
+        </div>
     )
 }

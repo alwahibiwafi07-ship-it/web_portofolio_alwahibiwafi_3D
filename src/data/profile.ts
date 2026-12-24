@@ -57,8 +57,8 @@ export type StopId = Exclude<SegmentId, 'portalIn' | 'portalOut'>
 
 //teks antarmuka (label, tombol), bukan data pribadi
 export type UiText = {
-    hero: { originPrefix: string; scrollHint: string }
-    loader: { status: string; slow: string; failed: string }
+    hero: Record<'greeting' | 'projects' | 'contact' | 'scrollHint', string>
+    loader: { slow: string; failed: string }
     world: Record<'count' | 'of' | 'problem' | 'solution' | 'result' | 'tech' | 'demo' | 'github' | 'live' | 'notLive' | 'layers', string>
     layers: Record<LayerId, string>
     skills: { title: string; mostUsed: string }
@@ -70,7 +70,7 @@ export type UiText = {
 }
 
 export type Profile = {
-    identity: Record<'name' | 'role' | 'headline' | 'summary' | 'status' | 'location' | 'origin', string>
+    identity: Record<'name' | 'role' | 'headline' | 'summary' | 'status' | 'location' | 'origin', string> & { coreStack: string[] }
     seo: { title: string; description: string }
     contacts: Contact[]
     site: { label: string; href: string }

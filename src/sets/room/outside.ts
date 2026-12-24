@@ -1,10 +1,16 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type IUniform } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3, type IUniform } from 'three'
 import { rng } from '../../engine/geom'
+import { quality } from '../../engine/quality'
 import { patch, patchShadow, type Slots } from '../../fx/patch'
 import { GLSL_COMMON, GLSL_JENDELA, shared } from '../../fx/uniforms'
 
-//pemandangan dari jendela lantai tiga: atap rumah, menara jauh, tiang & kabel, ranting yang bergoyang
+//pemandangan dari jendela lantai tiga: atap rumah, pohon, menara di cakrawala, tiang & kabel, ranting yang bergoyang
 //uFajar 0 = malam (jendela menyala), 1 = matahari terbit
+const KABUT = /* glsl */ `
+    float jauh = 1. - exp(-length(vW - cameraPosition) * mix(.0010, .0030, uFajar));
+    vec3 kabut = mix(vec3(.085, .092, .150), vec3(1.2, .66, .44) * (.75 + 1.6 * pow(max(dot(rd, uSunDir), 0.), 8.)), uFajar);
+    gl_FragColor = vec4(mix(c, kabut, jauh), 1.);`
+
 export function createOutside() {
     const r = rng(69), group = new Group()
     const u: Record<string, IUniform> = { ...shared(), uFajar: { value: 0 } }
@@ -23,11 +29,12 @@ uniform float uFajar; varying vec3 vD;
 void main() {
     vec3 d = normalize(vD);
     float h = max(d.y, 0.), s = max(dot(d, uSunDir), 0.);
-    vec3 malam = mix(vec3(.030, .050, .100), vec3(.004, .008, .022), smoothstep(0., .45, h)) + vec3(.060, .045, .040) * exp(-h * 16.);
-    vec2 g = floor(d.zy / d.x * 240.);
-    malam += vec3(.5, .6, .8) * step(.9965, hash12(g)) * smoothstep(.08, .3, h) * .5;
+    vec3 malam = mix(vec3(.050, .080, .165), vec3(.008, .016, .045), smoothstep(0., .5, h)) + vec3(.110, .080, .070) * exp(-h * 13.);
+    vec2 g = floor(d.zy / d.x * 420.);
+    malam += vec3(.5, .6, .8) * step(.9975, hash12(g)) * smoothstep(.12, .34, h) * .6;
     vec2 q = vec2(d.z / (h + .12), 1. / (h + .12));
     float awan = smoothstep(.45, .85, fbm3(q * vec2(1.1, 1.7) + vec2(uTime * .004, 3.)));
+    malam = mix(malam, vec3(.085, .115, .195) * (.8 + 2.2 * pow(s, 6.)) + vec3(.030, .018, .010), awan * .5 * smoothstep(.02, .22, h));
     vec3 pagi = mix(vec3(1.9, .85, .42), vec3(.98, .62, .55), smoothstep(0., .12, h));
     pagi = mix(pagi, vec3(.36, .50, .82), smoothstep(.06, .5, h));
     pagi += vec3(2.6, 1.25, .45) * pow(s, 12.) * .55 + vec3(3., 1.7, .8) * pow(s, 90.) + vec3(60., 38., 20.) * smoothstep(.99962, .99985, s);
@@ -66,8 +73,13 @@ void main() {
         const x = 10 + r() ** 1.5 * 190, z = (r() - 0.5) * (50 + x * 2.1)
         kotak(x, TANAH, z, 7 + r() * 5, 3 + (r() < 0.35 && x > 26 ? 3 : 0) + r() * 0.8, 6 + r() * 3, Math.round(r() * 3) * 0.12 + (r() < 0.5 ? 0 : Math.PI / 2), dinding[Math.floor(r() * 6)], genting[Math.floor(r() * 5)], 0)
     }
-    for (const [x, z, w, h, d] of [[330, -250, 26, 78, 22], [370, -205, 24, 92, 24], [300, 40, 22, 60, 20], [420, 120, 40, 74, 22], [350, 190, 24, 96, 24], [410, 235, 24, 84, 24], [520, -60, 30, 110, 28], [280, -120, 34, 38, 20], [300, 330, 30, 66, 24], [460, 20, 26, 70, 26]])
-        kotak(x, TANAH, z, w, h, d, 0.2 + r() * 0.5, new Color('#8d949e'), null, 3)
+    //menara di cakrawala, bergerombol seperti pusat kota yang jauh, lampu merah di puncaknya
+    const merah: number[][] = []
+    for (let i = 0; i < 46; i++) {
+        const pusat = [-0.62, -0.36, 0.05, 0.42][i % 4], x = 640 + r() * 620, z = x * (pusat + (r() - 0.5) * (i % 3 ? 0.16 : 0.6)), h = 34 + r() ** 1.7 * 135
+        kotak(x, TANAH, z, 20 + r() * 20, h, 18 + r() * 12, 0.1 + r() * 0.6, new Color('#8d949e'), null, 3)
+        if (h > 88) merah.push([x - 12, TANAH + h + 3, z])
+    }
     //tiang listrik & kabel di depan jendela
     const hitam = new Color('#0b0c0e')
     kotak(7.4, TANAH, -1.6, 0.17, 11, 0.17, 0, hitam, null, 2)
@@ -88,6 +100,7 @@ void main() {
         const x = 16 + r() ** 1.4 * 170, z = (r() - 0.5) * (40 + x * 2), y = TANAH + 3.4 + r() * 3.4, b = 0.09 + x * 0.0011
         quad([[x, y - b, z - b], [x, y - b, z + b], [x, y + b, z + b], [x, y + b, z - b]], [-1, 0, 0], hitam, [[0, 0], [1, 0], [1, 1], [0, 1]], 4, r())
     }
+    for (const [x, y, z] of merah) quad([[x, y - 1.6, z - 1.6], [x, y - 1.6, z + 1.6], [x, y + 1.6, z + 1.6], [x, y + 1.6, z - 1.6]], [-1, 0, 0], hitam, [[0, 0], [1, 0], [1, 1], [0, 1]], 4, 2)
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array(P), 3))
     geo.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3))
@@ -110,29 +123,82 @@ void main() {
     if (vD.z > 3.5) {
         float d = length(vD.xy - .5);
         if (d > .5) discard;
-        gl_FragColor = vec4(mix(vec3(7., 3.6, 1.4), vec3(4., 5., 6.5), step(.8, vD.w)) * smoothstep(.5, .1, d) * mix(1., .1, uFajar), 1.);
+        vec3 w = vD.w > 1.5 ? vec3(3.4, .25, .16) * (.55 + .45 * sin(uTime * 2.1 + vW.z)) : mix(vec3(7., 3.6, 1.4), vec3(4., 5., 6.5), step(.8, vD.w));
+        gl_FragColor = vec4(w * smoothstep(.5, .1, d) * mix(1., .1, uFajar), 1.);
         return;
     }
     bool menara = vD.z > 2.5;
     if (vD.z < .5 || menara) {
         vec2 q = vD.xy / (menara ? vec2(3.4, 3.2) : vec2(2.3, 3.)), id = floor(q);
-        float j = jendela(q, vec2(.24, .3), vec2(.76, .78)), k = floor(vD.w + .5);
+        float j = menara ? jendela(q, vec2(.14, .34), vec2(.86, .8)) : jendela(q, vec2(.24, .3), vec2(.76, .78)), k = floor(vD.w + .5);
         float n = hash12(id + k * .37), m = hash12(id * 3.1 + k * .71);
         al = mix(al, vec3(.05, .06, .075), j);
         vec3 w = mix(vec3(1.7, .92, .38), vec3(.9, 1.05, 1.3), step(.78, m));
-        em = w * j * step(menara ? .55 : .5, n) * mix(1.7, .12, uFajar) * (.5 + .9 * m);
+        em = w * j * step(menara ? .7 : .52, n) * mix(menara ? 1.5 : 1.7, .12, uFajar) * (.3 + 1.1 * m * m);
     } else if (vD.z < 1.5) al *= .85 + .15 * sin(vD.y * 18.);
     float nl = max(dot(N, uSunDir), 0.), tepi = pow(1. - abs(dot(N, rd)), 3.) * max(dot(rd, uSunDir), 0.);
-    vec3 sky = mix(vec3(.020, .030, .058), vec3(.42, .36, .40), uFajar);
-    vec3 c = al * (sky * (.55 + .45 * N.y) + vec3(2.6, 1.35, .62) * uFajar * (nl * .7 + tepi * .5)) + em;
-    float jauh = 1. - exp(-length(vW - cameraPosition) * mix(.0022, .0062, uFajar));
-    vec3 kabut = mix(vec3(.030, .044, .082) + vec3(.03, .02, .015), vec3(1.2, .66, .44) * (.75 + 1.6 * pow(max(dot(rd, uSunDir), 0.), 8.)), uFajar);
-    gl_FragColor = vec4(mix(c, kabut, jauh), 1.);
+    vec3 sky = mix(vec3(.075, .105, .190), vec3(.42, .36, .40), uFajar);
+    vec3 c = al * (sky * (.55 + .45 * N.y) + mix(vec3(.30, .44, .78) * nl, vec3(2.6, 1.35, .62) * (nl * .7 + tepi * .5), uFajar)) + em;
+    ${KABUT}
 }`,
         }),
     )
     kota.frustumCulled = false
     group.add(kota)
+
+    //====== pohon di sela-sela rumah: gumpalan daun dengan tepi bergerigi ======
+    const tajuk = new IcosahedronGeometry(1, quality.small ? 2 : 3), JP = quality.small ? 60 : 150
+    {
+        const a = tajuk.getAttribute('position')
+        const v = new Vector3()
+        for (let i = 0; i < a.count; i++) {
+            v.fromBufferAttribute(a, i)
+            v.multiplyScalar(1 + 0.17 * Math.sin(v.x * 4.1 + 1) * Math.sin(v.y * 3.7 + 2) + 0.12 * Math.sin(v.z * 6.3 + v.x * 3))
+            a.setXYZ(i, v.x, v.y, v.z)
+        }
+        tajuk.computeVertexNormals()
+    }
+    const pohon = new InstancedMesh(
+        tajuk,
+        new ShaderMaterial({
+            uniforms: u,
+            vertexShader: /* glsl */ `
+varying vec3 vN; varying vec3 vW;
+void main() {
+    vec4 w = instanceMatrix * vec4(position, 1.);
+    vN = mat3(instanceMatrix) * normal; vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+            fragmentShader: /* glsl */ `
+${GLSL_COMMON}
+uniform float uFajar; varying vec3 vN; varying vec3 vW;
+void main() {
+    vec3 N = normalize(vN), rd = normalize(vW - cameraPosition);
+    float n = vnoise(vW.zy * 4.3 + vW.x * 2.1) * .55 + vnoise(vW.zy * 11. - vW.x * 5.) * .45, tepi = abs(dot(N, rd));
+    if (tepi < n * .62) discard;
+    float rumpun = smoothstep(.25, .8, n), nl = max(dot(N, uSunDir), 0.), tembus = pow(max(dot(rd, uSunDir), 0.), 5.);
+    vec3 al = mix(vec3(.030, .062, .028), vec3(.085, .125, .040), rumpun);
+    vec3 sky = mix(vec3(.170, .250, .470), vec3(.42, .36, .40), uFajar);
+    vec3 c = al * (sky * (.45 + .55 * N.y) * (.4 + .9 * rumpun) + mix(vec3(1.1, 1.6, 2.9) * nl * rumpun, vec3(2.6, 1.35, .62) * (nl * .7 + tembus * 1.8 * rumpun), uFajar));
+    //lampu jalan menerangi daun dari bawah
+    c += al * vec3(1.5, .72, .26) * max(-N.y - .1, 0.) * (1. - uFajar) * .8;
+    ${KABUT}
+}`,
+        }),
+        JP,
+    )
+    {
+        const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), Y = new Vector3(0, 1, 0)
+        for (let i = 0; i < JP; i++) {
+            //tiga gumpalan per pohon
+            const k = Math.floor(i / 3), a = rng(900 + k), x = 17 + a() ** 1.4 * 120, z = (a() - 0.5) * (34 + x * 1.9), t = 2.6 + a() * 2.6
+            p.set(x + (r() - 0.5) * t, TANAH + 3.4 + a() * 3.6 + (r() - 0.3) * t * 0.7, z + (r() - 0.5) * t * 1.3)
+            s.set(t * (0.7 + r() * 0.35), t * (0.55 + r() * 0.3), t * (0.7 + r() * 0.35))
+            pohon.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(Y, r() * 6.28), s))
+        }
+    }
+    pohon.frustumCulled = false
+    group.add(pohon)
 
     //====== ranting di luar jendela: siluet + bayangan bergoyang di dinding saat fajar ======
     const daun = new BufferGeometry()

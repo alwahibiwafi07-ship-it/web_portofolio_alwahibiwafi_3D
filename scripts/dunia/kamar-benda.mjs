@@ -22,7 +22,7 @@ const DAFTAR = [
     { nama: 'filodendron', id: 'potted_plant_02', sisa: 0.2, galat: 0.012, px: 512, p: [-0.27, 0, 0.42], r: [0, 40, 0], s: 0.98 },
     { nama: 'pachira', id: 'pachira_aquatica_01', node: /_d$/, pusat: true, sisa: 0.5, px: 512, p: [1.6, 0.3, 2.98], r: [0, 60, 0], s: 0.98 },
     { nama: 'sukulen', id: 'potted_plant_04', sisa: 0.75, px: 512, p: [1.76, 0.75, 0.63], r: [0, 20, 0], s: 0.8 },
-    { nama: 'calathea', id: 'calathea_orbifolia_01', node: /_c$/, pusat: true, sisa: 0.5, px: 512, p: [-2.3, 0.715, 0.24], r: [0, 30, 0], s: 0.92 },
+    { nama: 'calathea', id: 'calathea_orbifolia_01', node: /_c$/, pusat: true, sisa: 0.5, px: 512, p: [-1.95, 0.715, 0.24], r: [0, 30, 0], s: 0.92 },
     { nama: 'buku', id: 'book_encyclopedia_set_01', sisa: 0.12, px: 1024, galat: 0.02, p: [0.2, 1.795, 0.115], r: [0, 0, 0], s: 0.98 },
     { nama: 'weker', id: 'alarm_clock_01', sisa: 0.5, px: 512, p: [0.14, 0.75, 0.2], r: [0, 24, 0], s: 0.86, pisah: true },
     { nama: 'kacamata', id: 'round_spectacles', sisa: 0.35, px: 256, abu: 0.25, p: [0.43, 0.789, 0.62], r: [0, 205, 0] },
@@ -32,7 +32,7 @@ const DAFTAR = [
     { nama: 'pena-2', id: PENA, node: /pencil_new_b/, pusat: true, sisa: 1, p: [0.415, 0.76, 0.23], r: [-9, 0, 97], tegak: true, tekstur: 'pena' },
     { nama: 'pena-3', id: PENA, node: /pen_blue/, pusat: true, sisa: 1, p: [0.405, 0.76, 0.255], r: [9, 0, 86], tegak: true, tekstur: 'pena' },
     { nama: 'pena-4', id: PENA, node: /pen_fancy/, pusat: true, sisa: 1, p: [0.53, 0.754, 0.57], r: [0, 74, 0], tekstur: 'pena' },
-    { nama: 'lentera', id: 'wooden_lantern_01', sisa: 0.6, px: 512, p: [-1.42, 0.56, 0.24], r: [0, -18, 0], s: 0.82 },
+    { nama: 'lentera', id: 'wooden_lantern_01', sisa: 0.6, px: 512, p: [-1.07, 0.56, 0.24], r: [0, -18, 0], s: 0.82 },
     { nama: 'keranjang', id: 'wicker_basket_01', sisa: 0.35, galat: 0.02, px: 512, p: [1.6, 0, 2.98], r: [0, 60, 0], s: [1.25, 2.1, 1.6] },
 ]
 

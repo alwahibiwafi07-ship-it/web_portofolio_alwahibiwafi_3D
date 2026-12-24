@@ -1,7 +1,8 @@
-import { HalfFloatType, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget, type Light, type Material, type Mesh, type Object3D, type Texture } from 'three'
+import { HalfFloatType, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget, type Light, type Material, type Mesh, type Object3D, type Texture } from 'three'
 import { applyMood, U } from '../fx/uniforms'
 import { Post } from '../fx/Post'
 import type { Loader } from './assets'
+import { Jam } from './Jam'
 import { lens } from './lens'
 import { quality, reducedMotion } from './quality'
 import type { Frame, StageSet } from './StageSet'
@@ -30,8 +31,13 @@ export class Director {
     private shown = 0 //progres yang sedang diperlihatkan (diperhalus)
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
-    private scale = 1 //penurun resolusi otomatis
-    private ukur = { d: [] as number[], jeda: 0, lama: 0, skala: 0, lancar: 0, naik: quality.small && window.devicePixelRatio > quality.dpr }
+    //ketajaman: adegan digambar di resolusi sendiri (juta piksel), lepas dari ukuran kanvas
+    private luas = quality.luas[0]
+    private batas = quality.luas[2]
+    private scale = 1 //lebar gambar adegan : lebar kanvas
+    private kanvas = { x: 1, y: 1 }
+    private jam: Jam
+    private ukur = { d: [] as number[], g: [] as number[], jeda: 0, lama: 0, luas: 0, lancar: 0 }
     private giliran = 0
     private terakhir: StageSet | null = null
     private busy = 0 //sedang menyiapkan adegan lain di latar
@@ -44,7 +50,7 @@ export class Director {
     gelap = [0, 0, 0] //gelap lembut di belakang tulisan: kiri, kanan, bawah (0..1)
     waiting = false //set yang diminta belum siap
     //dipakai alat pemeriksa: kamera bebas & waktu beku
-    override: { p: number[]; l: number[]; fov?: number; b?: number; f?: number } | null = null
+    override: { p: number[]; l: number[]; fov?: number; g?: [number, number, number] } | null = null
     frozen: number | null = null
     //sebelum & sesudah tiap bingkai (lenis, label, dll.)
     before: ((time: number) => void) | null = null
@@ -63,7 +69,8 @@ export class Director {
         this.gl.debug.checkShaderErrors = import.meta.env.DEV //pemeriksaan shader hanya perlu saat pengembangan
         this.camera.layers.enable(1)
         this.peek.layers.enable(1)
-        this.post = new Post(this.gl, this.camera, new Scene())
+        this.post = new Post(this.gl, this.camera)
+        this.jam = new Jam(this.gl)
         this.resize()
         this.efek = susun(this.gl, () => this.post.coba())
 
@@ -121,8 +128,7 @@ export class Director {
     }
 
     private async siapkan(set: StageSet, pelan: boolean) {
-        const { x, y } = U.uRes.value
-        set.setSize(x, y)
+        this.ukuranSet(set)
         //shader disusun untuk kanvas antara (bukan layar), supaya tidak disusun ulang saat pertama tampil
         if (pelan) await cicil(this.gl, set.scene, this.camera, this.kecil)
         else {
@@ -183,17 +189,44 @@ export class Director {
         for (const q of lampu) q.layers.disable(HANGAT)
     }
 
+    //kanvas selalu selebar piksel layar yang sebenarnya
     resize() {
         const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight
-        const layar = window.devicePixelRatio || 1
-        const pr = Math.min(layar, Math.min(layar, quality.dpr) * this.scale)
+        const pr = Math.min(window.devicePixelRatio || 1, quality.kanvas)
+        const x = Math.max(1, Math.floor(w * pr)), y = Math.max(1, Math.floor(h * pr))
         this.size = { w, h }
+        this.kanvas = { x, y }
         this.gl.setPixelRatio(pr)
         this.gl.setSize(w, h, false)
-        this.post.setSize(w, h)
-        U.uRes.value.set(Math.floor(w * pr), Math.floor(h * pr))
-        for (const c of this.cuts) c.set.setSize(U.uRes.value.x, U.uRes.value.y)
+        this.post.setSize(x, y)
         this.camera.aspect = w / h
+        this.dalam()
+        for (const c of this.cuts) c.set.setSize(x, y)
+    }
+
+    //resolusi adegan dari jatah pikselnya
+    private dalam() {
+        const { x, y } = this.kanvas
+        this.setScale(Math.min(quality.rapat, Math.sqrt((this.luas * 1e6) / (x * y))))
+    }
+
+    setScale(s: number) {
+        const { x, y } = this.kanvas
+        this.scale = s
+        U.uRes.value.set(Math.max(2, Math.round(x * s)), Math.max(2, Math.round(y * s)))
+        this.post.setDalam(U.uRes.value.x, U.uRes.value.y)
+        for (const c of this.cuts) this.ukuranCermin(c.set)
+    }
+
+    private ukuranSet(set: StageSet) {
+        set.setSize(this.kanvas.x, this.kanvas.y)
+        this.ukuranCermin(set)
+    }
+
+    //pantulan air: ikut mengecil di perangkat lemah, tapi tidak perlu ikut dirapatkan
+    private ukuranCermin(set: StageSet) {
+        const s = Math.min(1, this.scale)
+        set.mirror?.setSize(this.kanvas.x * s, this.kanvas.y * s)
     }
 
     start() {
@@ -213,12 +246,12 @@ export class Director {
     }
 
     //ketajaman gambar mengikuti kekuatan perangkat.
-    //tersendat: resolusi diturunkan sesuai besarnya keterlambatan, dikembalikan kalau tidak menolong (layar memang 30 gambar per detik)
-    //HP yang lancar: sekali dicoba lebih tajam, dibatalkan kalau menjadi berat
+    //tersendat: piksel dikurangi sesuai besarnya keterlambatan, dikembalikan kalau tidak menolong (layar memang 30 gambar per detik)
+    //lancar: piksel ditambah selama kartu grafis masih longgar. tanpa stopwatch cukup sekali dicoba, dibatalkan kalau menjadi berat
     private adapt(dt: number) {
-        const u = this.ukur
+        const u = this.ukur, ms = this.jam.ambil()
         if (this.frozen !== null || document.hidden || this.waiting || dt > 0.25) {
-            u.d.length = 0
+            u.d.length = u.g.length = 0
             return
         }
         if (u.jeda > 0) {
@@ -226,37 +259,43 @@ export class Director {
             return
         }
         u.d.push(dt)
+        if (ms) u.g.push(ms)
         if (u.d.length < 60) return
         //rata-rata tanpa 6 bingkai terlambat, supaya sendatan sesaat tidak ikut dihitung
         const rata = u.d.sort((a, b) => a - b).slice(0, 54).reduce((a, b) => a + b) / 54
-        u.d.length = 0
+        const kartu = u.g.length > 20 ? u.g.sort((a, b) => a - b)[Math.floor(u.g.length * 0.6)] : 0
+        u.d.length = u.g.length = 0
         const berat = rata > (this.busy ? 0.03 : 0.0185) //di bawah ±55 gambar per detik
+        const [, min] = quality.luas
         if (u.lama) {
-            const gagal = this.scale < u.skala ? berat && rata > u.lama * 0.94 : rata > u.lama * 1.1
+            const gagal = this.luas < u.luas ? berat && rata > u.lama * 0.94 : berat || rata > u.lama * 1.1
+            const semula = u.luas
             u.lama = 0
             if (gagal) {
-                this.setScale(u.skala)
+                if (this.luas > semula) this.batas = semula
+                this.ganti(semula)
                 u.jeda = 900
                 return
             }
         }
-        if (berat && this.scale > 0.55) {
-            u.naik = false
-            this.coba(rata, Math.max(0.55, this.scale * Math.min(0.88, Math.max(0.62, Math.sqrt(0.0165 / rata)))))
-        } else if (u.naik && !this.busy && rata < 0.0175 && ++u.lancar >= 3) {
-            u.naik = false
-            this.coba(rata, 1.35)
+        if (berat && this.luas > min) {
+            //keterlambatan yang bukan karena kartu grafis tidak akan tertolong oleh gambar yang lebih kecil
+            if (kartu && kartu < 9) return
+            this.batas = this.luas * 0.95
+            this.coba(rata, Math.max(min, this.luas * Math.min(0.8, Math.max(0.4, kartu ? 12.5 / kartu : 0.0165 / rata))))
+        } else if (!this.busy && !berat && this.luas < this.batas * 0.92) {
+            if (kartu ? kartu < 8 : !this.jam.ada && rata < 0.0175 && ++u.lancar === 3) this.coba(rata, Math.min(this.batas, this.luas * (kartu ? Math.min(1.5, 10 / kartu) : 1.6)))
         }
     }
 
-    private coba(rata: number, skala: number) {
-        Object.assign(this.ukur, { lama: rata, skala: this.scale, jeda: 12 })
-        this.setScale(skala)
+    private coba(rata: number, luas: number) {
+        Object.assign(this.ukur, { lama: rata, luas: this.luas, jeda: 12 })
+        this.ganti(luas)
     }
 
-    private setScale(s: number) {
-        this.scale = s
-        this.resize()
+    private ganti(luas: number) {
+        this.luas = luas
+        this.dalam()
     }
 
     jump() {
@@ -285,12 +324,11 @@ export class Director {
     aim(set: StageSet, t: number, dt: number) {
         const cam = this.camera, o = this.pose, a = this.size.w / this.size.h
         set.trackAt(t, a < 1).sample(t, o)
+        set.atur(o, t, dt)
         if (this.override) {
             o.pos.fromArray(this.override.p)
             o.look.fromArray(this.override.l)
             o.fov = this.override.fov ?? 38
-            o.bokeh = this.override.b ?? 0
-            o.focus = this.override.f ?? 10
             o.roll = 0
         }
         cam.fov = lens(o.fov, a)
@@ -320,7 +358,7 @@ export class Director {
         }
         if (o.roll) cam.quaternion.multiply(qr.setFromAxisAngle(fwd.set(0, 0, 1), o.roll))
         //geser gambar tanpa memutar kamera (seperti lensa shift), supaya bangunan tidak tertutup tulisan
-        const [x, y, z] = this.override ? [0, 0, 1] : set.bingkai(t, a, o)
+        const [x, y, z] = this.override ? (this.override.g ?? [0, 0, 1]) : set.bingkai(t, a, o)
         cam.setViewOffset(a, 1, (-(z - 1) / 2 - x * z) * a, -(z - 1) / 2 + y * z, a * z, z)
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
@@ -349,6 +387,7 @@ export class Director {
 
     private draw(set: StageSet, t: number, dt: number) {
         this.gl.info.reset()
+        this.jam.mulai()
         U.uTime.value = this.time
         this.aim(set, t, dt)
         const f: Frame = { t, dt, time: this.time, camera: this.camera, still: this.still, director: this }
@@ -364,7 +403,8 @@ export class Director {
             const lama = this.post.gelap[i]
             this.post.gelap[i] = Math.abs(g - lama) < 0.003 ? g : lama + (g - lama) * k
         })
-        this.post.render(set.scene, set.look, set.mood.sunDir, this.pose.focus, this.pose.bokeh, dt)
+        this.post.render(set.scene, set.look, set.mood.sunDir, set.udara)
+        this.jam.selesai()
     }
 
     dispose() {

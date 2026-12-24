@@ -184,7 +184,7 @@ for tb, w, dx, ry in ((0.03, '#7b3f2c', 0.0, 0.05), (0.024, '#d8d0bd', 0.004, -0
     y += tb
 
 # ====== bufet rendah di bawah foto ======
-BX = -1.85
+BX = -1.5
 s(1.0).box('walnut', (BX, 0.345, 0.25), (1.3, 0.43, 0.46), None, 0.004, SERAT)
 for i in (-1, 0, 1):
     s(1.0).box('walnut', (BX + i * 0.426, 0.345, 0.486), (0.418, 0.4, 0.016), None, 0.003, ('serat', 0.85))
@@ -193,8 +193,8 @@ for x in (BX - 0.57, BX + 0.57):
     for z in (0.07, 0.42):
         v().pipa('logam', [(x, 0.0, z), (x, 0.14, z)], [0.009, 0.014], 10, warna=HITAM)
 # pot kecil
-v().putar('keramik', (-2.3, 0.56, 0.24), [(0.0, 0.0), (0.052, 0.0), (0.056, 0.006), (0.07, 0.15), (0.071, 0.156), (0.066, 0.156), (0.062, 0.135), (0.0, 0.135)], 32, lin('#dfe2e4'))
-v().putar('tanah', (-2.3, 0.56, 0.24), [(0.063, 0.14), (0.03, 0.147), (0.0, 0.149)], 20, lin('#2c1d14'))
+v().putar('keramik', (-1.95, 0.56, 0.24), [(0.0, 0.0), (0.052, 0.0), (0.056, 0.006), (0.07, 0.15), (0.071, 0.156), (0.066, 0.156), (0.062, 0.135), (0.0, 0.135)], 32, lin('#dfe2e4'))
+v().putar('tanah', (-1.95, 0.56, 0.24), [(0.063, 0.14), (0.03, 0.147), (0.0, 0.149)], 20, lin('#2c1d14'))
 # tanah di keranjang pohon
 v().putar('tanah', (1.6, 0.21, 2.98), [(0.2, 0.0), (0.1, 0.03), (0.0, 0.045)], 20, lin('#2c1d14'))
 
@@ -207,8 +207,8 @@ def bingkai(cx, cy, w, h, paspartu, uv, bahan='walnut'):
     bidang(s(1.5), 'cat', (cx - W_ / 2, cy - H_ / 2, 0.010), X * W_, Y * H_, 1.0, PUTIH)
     bidang(s(1.5), 'foto', (cx - w / 2, cy - h / 2, 0.0108), X * w, Y * h, uv=uv)
 
-bingkai(-1.65, 1.6, 0.56, 0.3977, 0.055, (0, 0, 1, 1))
-bingkai(-2.36, 1.6, 0.3, 0.36, 0.045, (2, 0, 3, 1))
+bingkai(-1.205, 1.6, 0.64, 0.4545, 0.055, (0, 0, 1, 1))
+bingkai(-1.95, 1.6, 0.38, 0.456, 0.045, (2, 0, 3, 1))
 
 # ====== peta kayu Sumatra ======
 PX, PY, PW, PH_ = -4.02, 1.56, 1.32, 1.3914
@@ -267,28 +267,30 @@ def paku(c, j, bahan='kuningan', warna=None):
 for n in ('solok', 'depok'):
     paku(di_peta(n, 0.056), 0.0095)
 # foto polaroid di kanan peta, tersambung benang ke tempatnya
-FOTO = [('jam', 'bukittinggi', -3.12, 2.1, 3), ('ngarai', 'bukittinggi', -2.86, 1.93, -4), ('pagaruyung', 'pagaruyung', -3.13, 1.83, -2.5), ('singkarak', 'singkarak', -2.88, 1.64, 3.5), ('masjid', 'solok', -3.12, 1.55, 2)]
+FOTO = [('jam', 'bukittinggi', -3.07, 2.28, 3), ('ngarai', 'bukittinggi', -2.745, 2.29, -2), ('pagaruyung', 'pagaruyung', -2.42, 2.27, 2.5), ('singkarak', 'singkarak', -2.915, 1.855, -3), ('masjid', 'solok', -2.58, 1.85, 3)]
 POLA = []
 for i, (n, asal, x, y, g) in enumerate(FOTO):
     Rz = rot(0, 0, math.radians(g))
-    w, h = 0.176, 0.212
+    w, h = 0.3, 0.362
     c = np.array([x, y - h / 2 + 0.012, 0.0045 + 0.001 * (i % 2)])
     p = s(1.6)
     p.box('kertas', c, (w, h, 0.0012), Rz, 0.0003, 1.0, lin('#f1efe8'))
-    q = np.array([-0.076, -0.056, 0.0008]) @ Rz.T + c
-    bidang(s(1.8), 'foto', q, (X * 0.152) @ Rz.T, (Y * 0.152) @ Rz.T, uv=(4 + 2 * i, 0, 5 + 2 * i, 1))
+    q = np.array([-0.13, -0.095, 0.0008]) @ Rz.T + c
+    bidang(s(1.8), 'foto', q, (X * 0.26) @ Rz.T, (Y * 0.26) @ Rz.T, uv=(4 + 2 * i, 0, 5 + 2 * i, 1))
     # tulisan di pinggir bawah
-    q = np.array([-0.08, -0.1, 0.0008]) @ Rz.T + c
-    bidang(s(1.2), 'foto', q, (X * 0.16) @ Rz.T, (Y * 0.038) @ Rz.T, uv=(14 + 2 * i, 0, 15 + 2 * i, 1))
+    q = np.array([-0.136, -0.17, 0.0008]) @ Rz.T + c
+    bidang(s(1.2), 'foto', q, (X * 0.272) @ Rz.T, (Y * 0.0646) @ Rz.T, uv=(14 + 2 * i, 0, 15 + 2 * i, 1))
     pk = np.array([x, y, 0.017])
-    paku(pk, 0.0062)
+    paku(pk, 0.0075)
     A = di_peta(asal, 0.052) + np.array([0.0, 0.0, 0.0])
     if asal != 'solok':
         paku(A, 0.0042)
-    t = np.linspace(0, 1, 16)
+    # benang: di atas peta, turun di tepi bingkainya, lalu lewat di belakang foto lain
+    t = np.linspace(0, 1, 40)
     g_ = A[None] * (1 - t[:, None]) + pk[None] * t[:, None]
     g_[:, 1] -= 0.018 * np.sin(t * math.pi)
-    g_[:, 2] += 0.004 * np.sin(t * math.pi)
+    g_[:, 2] = np.where(g_[:, 0] < PX + PW / 2 + 0.045, 0.053, np.maximum(0.0028, 0.053 - (g_[:, 0] - (PX + PW / 2 + 0.045)) * 0.8))
+    g_[-1, 2] = 0.006
     v().pipa('benang', g_, 0.0009, 5, warna=lin('#b4443a'))
 # garis perjalanan Solok -> Depok
 A, B = di_peta('solok', 0.055), di_peta('depok', 0.055)
@@ -505,13 +507,18 @@ LAMPU = {
         lampu('bohlam', 'POINT', bohlam, 9, shadow_soft_size=0.022),
         lampu('strip', 'AREA', (0.95, 1.757, 0.2), 3.2, shape='RECTANGLE', size=1.6, size_y=0.01, putar=(math.radians(-90 + 25), 0, 0)),
         lampu('belakang-rak', 'AREA', (0.95, 1.802, 0.014), 2.2, shape='RECTANGLE', size=1.68, size_y=0.012, putar=(math.radians(90), 0, 0)),
-        lampu('lentera', 'POINT', (-1.42, 0.72, 0.24), 0.75, shadow_soft_size=0.02),
+        lampu('lentera', 'POINT', (-1.07, 0.72, 0.24), 0.75, shadow_soft_size=0.02),
     ],
-    'layar': [lampu('layar', 'AREA', (SX, SY, SZ + 0.004), 8, shape='RECTANGLE', size=SW, size_y=SH, putar=(math.pi, 0, 0))],
+    'layar': [
+        lampu('layar', 'AREA', (SX, SY, SZ + 0.004), 8, shape='RECTANGLE', size=SW, size_y=SH, putar=(math.pi, 0, 0)),
+        # pendar di dinding belakang monitor, warnanya ikut isi layar
+        lampu('pendar', 'AREA', (SX, SY + 0.01, SZ - 0.082), 3.4, shape='RECTANGLE', size=0.52, size_y=0.27),
+    ],
     'malam': [
         lampu('langit', 'AREA', (XR + 0.24, tj[1], tj[0]), 26, shape='RECTANGLE', size=WZ1 - WZ0 + 0.3, size_y=WY1 - WY0 + 0.3, putar=(0, math.pi / 2, 0), color=(0.3, 0.5, 1.0)),
-        lampu('bulan', 'SUN', (5, 5, 5), 2.6, angle=math.radians(2.2), putar=arah(14, 31).to_track_quat('Z', 'Y'), color=(0.45, 0.65, 1.0)),
     ],
+    # sinar langsung bulan & matahari digambar di web (bayangannya bergerak), di sini hanya pantulannya
+    'bulan': [lampu('bulan', 'SUN', (5, 5, 5), 2.4, angle=math.radians(1), putar=arah(38, 19).to_track_quat('Z', 'Y'), color=(0.4, 0.6, 1.0))],
     'langit': [lampu('fajar', 'AREA', (XR + 0.24, tj[1], tj[0]), 60, shape='RECTANGLE', size=WZ1 - WZ0 + 0.3, size_y=WY1 - WY0 + 0.3, putar=(0, math.pi / 2, 0), color=(1.0, 0.86, 0.78))],
     'surya': [lampu('surya', 'SUN', (5, 5, 5), 10, angle=math.radians(0.6), putar=arah(22, 5.5).to_track_quat('Z', 'Y'), color=(1.0, 0.62, 0.32))],
 }
@@ -548,7 +555,7 @@ def bakar(lapis, ob, sasaran, langsung):
 ca = obV.data.color_attributes.new('cahaya', 'FLOAT_COLOR', 'CORNER')
 hasil = np.zeros((len(tP), len(LAMPU), 3), np.float32)
 for i, lapis in enumerate(LAMPU):
-    langsung = lapis != 'surya'
+    langsung = lapis not in ('surya', 'bulan')
     img = bpy.data.images.new(lapis, UKURAN, UKURAN, float_buffer=True, alpha=True)
     img.colorspace_settings.name = 'Non-Color'
     gbr.image = img

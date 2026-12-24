@@ -29,7 +29,8 @@ function npy(file) {
 }
 
 const LAPIS = ['lampu', 'layar', 'malam', 'fajar']
-const SURYA = 0.55 //kuat cahaya pantul matahari terhadap cahaya langit fajar
+//lapis yang ditambah pantulan sinar langsungnya: [berkas utama, pantulan, kuat]
+const SUSUN = { malam: ['malam', 'bulan', 1], fajar: ['langit', 'surya', 0.55] }
 const terang = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b
 const GAMMA = 2.4
 
@@ -39,11 +40,12 @@ async function peta() {
     const baca1 = (n) => npy(fs.existsSync(path.join(K, `halus-${n}.npy`)) ? `halus-${n}.npy` : `cahaya-${n}.npy`)
     await Promise.all(
         LAPIS.map(async (n) => {
-            const a = baca1(n === 'fajar' ? 'langit' : n), [H, W] = a.bentuk, c = a.bentuk[2]
-            const s = n === 'fajar' ? baca1('surya') : null
+            const [utama, pantul, kuat] = SUSUN[n] ?? [n]
+            const a = baca1(utama), [H, W] = a.bentuk, c = a.bentuk[2]
+            const s = pantul ? baca1(pantul) : null
             const E = new Float32Array(W * H * 3), L = []
             for (let i = 0; i < W * H; i++) {
-                for (let q = 0; q < 3; q++) E[i * 3 + q] = Math.PI * Math.max(0, a.data[i * c + q] + (s ? s.data[i * c + q] * SURYA : 0))
+                for (let q = 0; q < 3; q++) E[i * 3 + q] = Math.PI * Math.max(0, a.data[i * c + q] + (s ? s.data[i * c + q] * kuat : 0))
                 const t = terang(E[i * 3], E[i * 3 + 1], E[i * 3 + 2])
                 if (t > 0 && i % 7 === 0) L.push(t)
             }
@@ -80,7 +82,10 @@ const cahaya = (i) => {
         const o = (i * nl + sumber.indexOf(n)) * 3
         return Math.PI * terang(TL.data[o], TL.data[o + 1], TL.data[o + 2])
     }
-    return [g('lampu'), g('layar'), g('malam'), g('langit') + g('surya') * SURYA]
+    return LAPIS.map((n) => {
+        const [utama, pantul, kuat] = SUSUN[n] ?? [n]
+        return g(utama) + (pantul ? g(pantul) * kuat : 0)
+    })
 }
 const maksT = LAPIS.map((_, q) => {
     const a = []

@@ -14,6 +14,7 @@
 
     --judul: 'Anton', Impact, 'Arial Narrow', sans-serif;
     --teks: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --sapa: 'Dancing Script Variable', 'Segoe Script', cursive;
     --mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
 
     --tepi: clamp(20px, 5vw, 96px);

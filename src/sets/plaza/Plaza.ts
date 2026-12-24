@@ -36,7 +36,7 @@ const PAGI = { az: -76, el: 19, sun: [3.4, 2.5, 1.65], up: [0.6, 0.7, 0.92], dn:
 //dunia Routinely: Jam Gadang di Bukittinggi, dari subuh sampai matahari terbit
 export class Plaza extends StageSet {
     track = new Track([
-        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33, f: 60 },
+        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
         { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
         { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
         { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },
@@ -51,7 +51,7 @@ export class Plaza extends StageSet {
     ])
     //layar tegak: ponsel di tengah, menara menjulang tepat di belakangnya
     override tegak = new Track([
-        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33, f: 60 },
+        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
         { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
         { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
         { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },

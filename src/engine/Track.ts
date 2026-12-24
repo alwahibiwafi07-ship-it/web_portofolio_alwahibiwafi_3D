@@ -1,22 +1,20 @@
 import { Vector3 } from 'three'
 
 //jalur kamera: titik kunci di waktu t (0..1), diperhalus dengan kurva hermite
-//p posisi, l titik pandang, fov lensa, f jarak fokus (meter), b kuat blur latar (0 = semua tajam)
+//p posisi, l titik pandang, fov lensa, roll kemiringan
 export type Key = {
     t: number
     p: [number, number, number]
     l: [number, number, number]
     fov?: number
-    f?: number
-    b?: number
     roll?: number
 }
 
-export type Pose = { pos: Vector3; look: Vector3; fov: number; focus: number; bokeh: number; roll: number }
+export type Pose = { pos: Vector3; look: Vector3; fov: number; roll: number }
 
-export const createPose = (): Pose => ({ pos: new Vector3(), look: new Vector3(0, 0, -1), fov: 38, focus: 10, bokeh: 0, roll: 0 })
+export const createPose = (): Pose => ({ pos: new Vector3(), look: new Vector3(0, 0, -1), fov: 38, roll: 0 })
 
-const N = 10
+const N = 8
 
 export class Track {
     private t: number[]
@@ -28,13 +26,10 @@ export class Track {
         this.t = keys.map((k) => k.t)
         this.v = new Float64Array(n * N)
         this.m = new Float64Array(n * N)
-        let fov = 38, f = 10, b = 0, roll = 0
+        let fov = 38
         keys.forEach((k, i) => {
             fov = k.fov ?? fov
-            f = k.f ?? f
-            b = k.b ?? b
-            roll = k.roll ?? 0
-            this.v.set([...k.p, ...k.l, fov, f, b, roll], i * N)
+            this.v.set([...k.p, ...k.l, fov, k.roll ?? 0], i * N)
         })
         //kemiringan di tiap titik = rata-rata berbobot dua ruas di sebelahnya
         for (let i = 0; i < n; i++)
@@ -67,9 +62,7 @@ export class Track {
         out.pos.set(g(0), g(1), g(2))
         out.look.set(g(3), g(4), g(5))
         out.fov = g(6)
-        out.focus = g(7)
-        out.bokeh = Math.max(0, g(8))
-        out.roll = g(9)
+        out.roll = g(7)
         return out
     }
 }

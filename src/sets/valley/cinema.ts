@@ -3,7 +3,7 @@ import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { NO_MIRROR } from '../../fx/Mirror'
 import { patch } from '../../fx/patch'
-import { GLSL_COMMON, shared } from '../../fx/uniforms'
+import { GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
 
 //gambar rancangan layar kasir: kotak-kotaknya persis di posisi tampilan aslinya, jadi bisa "berubah" menjadi aplikasi sungguhan
 function wireframe() {
@@ -186,6 +186,7 @@ void main() {
 }`,
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
+${GLSL_TAJAM}
 uniform sampler2D tRancang; uniform sampler2D tA; uniform sampler2D tB;
 uniform float uTarik; uniform float uNyata; uniform float uGanti; uniform float uTerang;
 varying vec2 vU; varying vec3 vW; varying vec3 vN;
@@ -205,7 +206,8 @@ void main() {
     vec3 r = texture2D(tRancang, q).rgb;
     float gores = smoothstep(uTarik * 1.15, uTarik * 1.15 - .05, q.x * .7 + q.y * .3);
     r = mix(vec3(.004, .012, .035), r, gores) + vec3(.35, .65, 1.4) * exp(-pow((q.x * .7 + q.y * .3 - uTarik * 1.15) * 60., 2.)) * step(uTarik, .98) * step(.01, uTarik);
-    vec3 a = mix(texture2D(tA, q).rgb, texture2D(tB, q).rgb, smoothstep(0., 1., clamp((uGanti * 1.3 - q.x * .3), 0., 1.)));
+    float ganti = smoothstep(0., 1., clamp((uGanti * 1.3 - q.x * .3), 0., 1.));
+    vec3 a = mix(tajam(tA, q), tajam(tB, q), ganti);
     float batas = uNyata * 1.2 - .1;
     float n = smoothstep(batas + .015, batas - .015, q.x);
     vec3 g = mix(r, a, n) + vec3(.5, .8, 1.6) * exp(-pow((q.x - batas) * 70., 2.)) * step(.001, uNyata) * step(uNyata, .999);

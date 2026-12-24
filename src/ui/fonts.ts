@@ -1,5 +1,5 @@
 //font lokal dari node_modules (tanpa cdn), ikut dibungkus vite
-//Anton = judul, Inter = teks, JetBrains Mono = kode di layar monitor
-import '@fontsource/anton/latin-400.css'
+//Inter = teks, Dancing Script = sapaan di pembuka.
+//Anton (judul) & JetBrains Mono (kode) didaftarkan di index.html karena dipakai layar pembuka
 import '@fontsource-variable/inter'
-import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/dancing-script/wght.css'

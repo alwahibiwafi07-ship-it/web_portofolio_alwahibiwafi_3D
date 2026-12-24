@@ -1,28 +1,32 @@
 import { BufferAttribute, CanvasTexture, SRGBColorSpace, type BufferGeometry } from 'three'
 import { profile } from '../../data/profile'
 import { loadFonts, pena, SANS } from '../../engine/draw'
+import { quality } from '../../engine/quality'
 import data from './data.json'
 
-//semua foto di dinding digabung jadi satu gambar: sertifikat, foto profil, 5 polaroid + tulisannya
-const W = 2048, H = 1284
+//semua foto di dinding digabung jadi satu gambar: sertifikat, foto profil, 5 polaroid + tulisannya.
+//ukurannya mendekati berkas aslinya supaya tetap tajam saat didekati
+const W = 2400, H = 2804
 const BASE = `${import.meta.env.BASE_URL}dunia/foto/`
 const NAMA: Record<string, string> = { jam: 'Jam Gadang', ngarai: 'Ngarai Sianok', pagaruyung: 'Istana Pagaruyung', singkarak: 'Danau Singkarak', masjid: 'Masjid Agung Al-Muhsinin' }
 
 type Kotak = [number, number, number, number]
 const PETAK = new Map<number, Kotak>([
-    [0, [0, 0, 1100, 781]],
-    [2, [1108, 0, 560, 672]],
+    [0, [0, 0, 1380, 980]],
+    [2, [1400, 0, 1000, 1200]],
 ])
 data.polaroid.forEach((_, i) => {
-    PETAK.set(4 + 2 * i, [i * 408, 790, 400, 400])
-    PETAK.set(14 + 2 * i, [i * 408, 1198, 400, 86])
+    PETAK.set(4 + 2 * i, [(i % 3) * 803, 1208 + Math.floor(i / 3) * 802, 794, 794])
+    PETAK.set(14 + 2 * i, [1610, 2012 + i * 158, 632, 150])
 })
 
 export async function createPhotos(): Promise<CanvasTexture> {
-    const c = document.createElement('canvas')
-    c.width = W
-    c.height = H
+    const c = document.createElement('canvas'), s = quality.small ? 0.6 : 1
+    c.width = W * s
+    c.height = H * s
     const g = pena(c)
+    g.scale(s, s)
+    g.imageSmoothingQuality = 'high'
     g.fillStyle = '#f1efe8'
     g.fillRect(0, 0, W, H)
     const muat = (n: string) => fetch(BASE + n + '.webp').then((r) => r.blob()).then(createImageBitmap)
@@ -38,15 +42,15 @@ export async function createPhotos(): Promise<CanvasTexture> {
     data.polaroid.forEach((n, i) => {
         const [x, y, w, h] = PETAK.get(14 + 2 * i)!
         const teks = profile.origin.places.find((p) => p.name === NAMA[n])?.name ?? NAMA[n]
-        let px = 40
+        let px = 66
         do g.font = `600 ${px}px ${SANS}`
-        while (g.measureText(teks).width > w - 20 && px-- > 18)
+        while (g.measureText(teks).width > w - 20 && px-- > 30)
         g.fillText(teks, x + w / 2, y + h / 2)
     })
     const t = new CanvasTexture(c)
     t.colorSpace = SRGBColorSpace
     t.flipY = false
-    t.anisotropy = 8
+    t.anisotropy = quality.aniso
     return t
 }
 

@@ -108,6 +108,15 @@ float jendela(vec2 q, vec2 a, vec2 b) {
 }
 `
 
+//gambar & tulisan di dalam dunia (tangkapan layar, foto, papan): empat contoh per piksel dari mipmap yang satu tingkat lebih tajam.
+//hasilnya hampir setajam gambar aslinya walau dilihat miring atau dari jauh (khusus fragment)
+export const GLSL_TAJAM = /* glsl */ `
+vec3 tajam(sampler2D t, vec2 p) {
+    vec2 a = dFdx(p), b = dFdy(p), u = a * .125 + b * .375, v = a * .375 - b * .125;
+    return (texture2D(t, p + u, -1.).rgb + texture2D(t, p - u, -1.).rgb + texture2D(t, p + v, -1.).rgb + texture2D(t, p - v, -1.).rgb) * .25;
+}
+`
+
 //semua nilai bersama untuk ditempel ke material
 export const shared = () => ({
     uTime: U.uTime,

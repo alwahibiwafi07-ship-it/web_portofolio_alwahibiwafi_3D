@@ -1,5 +1,6 @@
 import { layerRange, LAYERS, segmentIndex, SIGN_PHASE, useJourney, WORLD_PHASES, WORLDS, type SegmentId, type WorldId } from '../film/journey'
 import { getWorld, layerRows, profile, timeline, worldNumber, type Project } from '../data/profile'
+import { film, useFilm } from '../film/film'
 import { cx, Inline, Luar, Meta, Panah, Panel, Tirai, urut, useVar } from './bits'
 import Credits from './Credits'
 
@@ -21,21 +22,40 @@ function stepAt(local: number): Step {
 const aktif = (id: SegmentId, a: number, b: number) => (s: { segment: SegmentId; local: number }) => s.segment === id && s.local >= a && s.local <= b
 
 function Hero() {
-    const on = useJourney(aktif('hero', 0, 0.86))
+    const buka = useFilm((s) => s.open)
+    const di = useJourney(aktif('hero', 0, 0.86))
+    const on = buka && di
     const [depan, ...belakang] = identity.name.split(' ')
     return (
         <section className="bagian" aria-labelledby="judul-awal">
             <Panel on={on} className="di-kiri hero" di={['hero', 0]}>
+                <p className="sapaan" style={urut(1)}>
+                    {ui.hero.greeting}
+                </p>
                 <h1 id="judul-awal" className="judul raksasa">
-                    <Tirai i={0}>{depan}</Tirai> <Tirai i={1}>{belakang.join(' ')}</Tirai>
+                    <Tirai i={0}>{depan}</Tirai>{' '}
+                    <Tirai i={1}>
+                        {belakang.join(' ')}
+                        <i className="noktah" aria-hidden="true" />
+                    </Tirai>
                 </h1>
                 <p className="peran" style={urut(3)}>
                     {identity.role}
                 </p>
-                <p className="pembuka" style={urut(4)}>
+                <p className="inti" style={urut(4)}>
+                    {identity.coreStack.join(' · ')}
+                </p>
+                <p className="pembuka" style={urut(5)}>
                     {identity.summary}
                 </p>
-                <Meta i={5} items={[identity.location, `${ui.hero.originPrefix} ${identity.origin}`]} />
+                <div className="aksi" style={urut(6)}>
+                    <button type="button" className="tombol utama" onClick={() => film.terbang()}>
+                        {ui.hero.projects}
+                    </button>
+                    <button type="button" className="tombol" onClick={() => void film.go('contact', 1)}>
+                        {ui.hero.contact}
+                    </button>
+                </div>
             </Panel>
             <p className={cx('gulir', on && 'is-on')} aria-hidden="true">
                 <span className="gulir-garis" />

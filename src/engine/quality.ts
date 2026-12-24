@@ -5,12 +5,14 @@ export type Tier = 'tinggi' | 'sedang' | 'rendah'
 
 export type Quality = {
     tier: Tier
-    dpr: number //batas atas kepadatan piksel
+    kanvas: number //batas kepadatan piksel kanvas (1 = piksel css)
+    luas: [number, number, number] //juta piksel gambar adegan: awal, paling sedikit, paling banyak
+    rapat: number //gambar adegan paling besar berapa kali kanvas (di atas 1 = dirapatkan supaya lebih tajam)
+    tajam: number //kuat penajam di tahap akhir (0..1)
     msaa: number
     shadow: number //ukuran peta bayangan
     mirror: number //skala resolusi pantulan air
     ao: boolean
-    dof: boolean
     rays: boolean //berkas cahaya matahari
     plants: number //pengali jumlah rumput & padi
     aniso: number
@@ -18,9 +20,9 @@ export type Quality = {
 }
 
 const TIERS: Record<Tier, Quality> = {
-    tinggi: { tier: 'tinggi', dpr: 1.75, msaa: 4, shadow: 4096, mirror: 0.6, ao: true, dof: true, rays: true, plants: 1, aniso: 8, small: false },
-    sedang: { tier: 'sedang', dpr: 1.25, msaa: 4, shadow: 2048, mirror: 0.45, ao: false, dof: true, rays: true, plants: 0.6, aniso: 4, small: false },
-    rendah: { tier: 'rendah', dpr: 1.25, msaa: 0, shadow: 1024, mirror: 0.35, ao: false, dof: false, rays: false, plants: 0.3, aniso: 2, small: true },
+    tinggi: { tier: 'tinggi', kanvas: 3, luas: [3.9, 1.3, 5], rapat: 1.6, tajam: 0.7, msaa: 4, shadow: 4096, mirror: 0.75, ao: true, rays: true, plants: 1, aniso: 16, small: false },
+    sedang: { tier: 'sedang', kanvas: 2, luas: [2, 0.9, 3], rapat: 1.4, tajam: 0.9, msaa: 4, shadow: 2048, mirror: 0.45, ao: false, rays: true, plants: 0.6, aniso: 8, small: false },
+    rendah: { tier: 'rendah', kanvas: 2.25, luas: [1.1, 0.35, 1.9], rapat: 1, tajam: 0.9, msaa: 4, shadow: 1024, mirror: 0.35, ao: false, rays: false, plants: 0.3, aniso: 4, small: true },
 }
 
 function detect(): Tier {

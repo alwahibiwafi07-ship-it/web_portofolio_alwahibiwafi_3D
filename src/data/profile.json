@@ -2,6 +2,7 @@
     "identity": {
         "name": "Alwahibi Wafi",
         "role": "Fullstack Developer",
+        "coreStack": ["React", "TypeScript", "Node.js"],
         "headline": "Fullstack developer asal Solok, Sumatera Barat, kini tinggal di Depok.",
         "summary": "Saya membangun aplikasi web utuh, dari database sampai tampilan.",
         "status": "Baru menyelesaikan bootcamp dan magang di Dumbways Indonesia.",
@@ -159,7 +160,7 @@
                 "Anti transaksi dobel lewat `clientRef`.",
                 "QRIS Midtrans: status dicek tiap 3 detik, stok baru berkurang setelah lunas."
             ],
-            "result": "Aplikasi lengkap berjalan untuk dua peran. Lalu dikembangkan versi AI: asisten untuk pemilik (tanya-jawab penjualan, laporan mingguan/bulanan, saran jumlah masak besok) dan laporan tutup toko otomatis ke Telegram. Semua angka dihitung server, AI hanya merangkum.",
+            "result": "Sudah online di Vercel dan berjalan lengkap untuk dua peran. Lalu dikembangkan versi AI: asisten untuk pemilik (tanya-jawab penjualan, laporan mingguan/bulanan, saran jumlah masak besok) dan laporan tutup toko otomatis ke Telegram. Semua angka dihitung server, AI hanya merangkum.",
             "tech": [
                 "React",
                 "Vite",
@@ -170,15 +171,16 @@
                 "Prisma 7",
                 "PostgreSQL",
                 "Docker",
+                "Vercel",
                 "Midtrans",
                 "Gemini API",
                 "Telegram Bot API"
             ],
             "links": {
-                "demo": null,
+                "demo": "https://awak-punyo.vercel.app",
                 "github": "https://github.com/alwahibiwafi07-ship-it/restoran_rumah_makan_padang"
             },
-            "live": false,
+            "live": true,
             "layers": {
                 "ui": {
                     "text": "Layar kasir + dashboard pemilik",
@@ -197,8 +199,8 @@
                     "detail": null
                 },
                 "deploy": {
-                    "text": "Belum online",
-                    "detail": "Jalan di komputer, database di Docker"
+                    "text": "Vercel",
+                    "detail": "awak-punyo.vercel.app"
                 }
             }
         },
@@ -245,7 +247,7 @@
                 },
                 "deploy": {
                     "text": "Vercel",
-                    "detail": null
+                    "detail": "app-routinely.vercel.app"
                 }
             }
         }
@@ -282,7 +284,7 @@
             "name": "SMA Negeri 3 Kota Solok",
             "org": null,
             "place": "Kota Solok",
-            "period": "2023 – 2026",
+            "period": "2022 – 2025",
             "detail": null,
             "short": null
         },
@@ -292,7 +294,7 @@
             "name": "MTs Muhammadiyah Sumani",
             "org": null,
             "place": "Kabupaten Solok",
-            "period": null,
+            "period": "2019 – 2022",
             "detail": null,
             "short": null
         },
@@ -302,7 +304,7 @@
             "name": "SD Negeri 07 KTK",
             "org": null,
             "place": "Kota Solok",
-            "period": null,
+            "period": "2013 – 2019",
             "detail": null,
             "short": null
         }
@@ -402,11 +404,12 @@
     ],
     "ui": {
         "hero": {
-            "originPrefix": "asal",
+            "greeting": "Halo, saya",
+            "projects": "Lihat proyek",
+            "contact": "Hubungi saya",
             "scrollHint": "Gulir untuk masuk"
         },
         "loader": {
-            "status": "Menyiapkan dunia",
             "slow": "Menyiapkan adegan berikutnya",
             "failed": "Perangkat ini belum bisa menampilkan versi 3D. Isi lengkapnya ada di versi biasa."
         },

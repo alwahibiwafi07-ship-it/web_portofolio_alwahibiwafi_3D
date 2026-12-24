@@ -1,4 +1,4 @@
-import { Color, Scene, type PerspectiveCamera, type WebGLRenderer } from 'three'
+import { Color, Scene, type PerspectiveCamera, type ShaderMaterial, type WebGLRenderer } from 'three'
 import type { Loader } from './assets'
 import type { Director } from './Director'
 import type { Pose, Track } from './Track'
@@ -55,6 +55,7 @@ export abstract class StageSet {
     readonly mood: Mood = createMood()
     readonly look: Look = createLook()
     mirror: Mirror | null = null
+    udara: ShaderMaterial | null = null //cahaya yang melayang di udara: digambar kecil lalu ditambahkan di tahap akhir
     near = 0.1
     far = 6000
     ready = false //berkas sudah termuat
@@ -70,6 +71,9 @@ export abstract class StageSet {
     bingkai(_t: number, _aspect: number, _pose: Pose): [number, number, number] {
         return [0, 0, 1]
     }
+
+    //perubahan kamera di luar jalurnya (misalnya mendekat pelan saat film dibuka)
+    atur(_pose: Pose, _t: number, _dt: number) {}
 
     //pengali goyangan & geseran kamera di waktu t (0 = diam)
     calm(_t: number) {
@@ -92,7 +96,5 @@ export abstract class StageSet {
     }
 
     //ukuran layar berubah (piksel sebenarnya)
-    setSize(w: number, h: number) {
-        this.mirror?.setSize(w, h)
-    }
+    setSize(_w: number, _h: number) {}
 }
