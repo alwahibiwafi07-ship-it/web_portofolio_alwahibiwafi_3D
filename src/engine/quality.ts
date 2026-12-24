@@ -46,5 +46,3 @@ function detect(): Tier {
 }
 
 export const quality: Quality = { ...TIERS[detect()] }
-
-export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches

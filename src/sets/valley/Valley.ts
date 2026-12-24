@@ -14,7 +14,7 @@ import { Sky } from '../../fx/Sky'
 import { createTreeMaterial, plantTrees, type Place } from '../../fx/Trees'
 import { createLake } from '../../fx/Water'
 import { WORLD_PHASES } from '../../film/journey'
-import { naik, TENGAH, zona } from '../../film/zona'
+import { naik, SAMPAI, TENGAH, zona } from '../../film/zona'
 import { createCinema } from './cinema'
 import { createGround } from './ground'
 import { createHouse } from './house'
@@ -48,7 +48,7 @@ export class Valley extends StageSet {
         const tegak = aspect < 1, arah = tegak ? { turun: -0.13 } : { turun: 0.09, geser: -0.05 }
         this.sisi = tegak ? 0 : 1
         const akhir = [
-            { t: I.start + 0.085, ...bidik(LAYAR, zona.awak1, 41, aspect, arah) },
+            { t: SAMPAI, ...bidik(LAYAR, zona.awak1, 41, aspect, arah) },
             { t: TENGAH - 0.015, ...bidik(LAYAR, zona.awak1, 41, aspect, { ...arah, dekat: 1.03 }) },
             { t: TENGAH + 0.03, ...bidik(LAYAR, zona.awak2, 41, aspect, arah) },
             { t: I.end - 0.01, ...bidik(LAYAR, zona.awak2, 41, aspect, { ...arah, dekat: 1.03 }) },
@@ -201,7 +201,7 @@ export class Valley extends StageSet {
         this.house.set(v)
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
         //proyektor diredupkan selama layarnya lewat di belakang tulisan, lalu menyala begitu kamera sampai di depannya
-        const dekat = smooth(I.start + 0.04, I.start + 0.085, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
+        const dekat = smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
         const nyala = lerp(lerp(0.42, 0.06, smooth(4.2, 4.8, v) * (1 - smooth(I.end, I.end + 0.025, f.t))), 1, dekat)
         //selama dibaca, layarnya tidak berpendar dan sudut gambarnya tidak digelapkan
         this.look.bloomFrom = lerp(1, 8, dekat)

@@ -24,7 +24,7 @@
         <link rel="preload" href="/dunia/kamar.glb" as="fetch" crossorigin fetchpriority="low" />
         <link rel="preload" href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
         <!-- layar pembuka: sama dengan website profesional (components/Intro.tsx + index.css di sana).
-             ditulis di sini supaya tampil sebelum javascript selesai diunduh; angkanya digerakkan src/ui/Loader.tsx -->
+             ditulis di sini supaya tampil sebelum javascript selesai diunduh; angkanya digerakkan skrip kecil di bawah, lalu src/ui/Loader.tsx -->
         <style>
             @font-face {
                 font-family: 'Anton';
@@ -156,6 +156,22 @@
                 <div class="intro-bawah"><span>Portofolio</span><span class="intro-angka">0%</span></div>
             </div>
         </div>
+        <script>
+            //angkanya merayap sejak halaman tampil. begitu kode utamanya siap, src/ui/Loader.tsx yang melanjutkan
+            ;(function () {
+                var el = document.getElementById('muat'), angka = el.querySelector('.intro-angka')
+                window.rayap = function (ms) {
+                    return (24 * ms) / (ms + 4000)
+                }
+                requestAnimationFrame(function jalan(ms) {
+                    if (el.dataset.lanjut) return
+                    var n = window.rayap(ms)
+                    el.style.setProperty('--p', n.toFixed(2))
+                    angka.textContent = Math.floor(n) + '%'
+                    requestAnimationFrame(jalan)
+                })
+            })()
+        </script>
         <div id="root"></div>
         <!-- JavaScript mati: dunia 3D tidak bisa jalan, arahkan ke versi biasa -->
         <noscript>

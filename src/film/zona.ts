@@ -15,7 +15,10 @@ export const naik = (n: NamaZona) => 0.5 - (zona[n][2] + zona[n][3]) / 2
 
 //bagian info dibagi dua layar baca: masalah + solusi, lalu hasil + teknologi + tautan
 const INFO = WORLD_PHASES.info
-export const TENGAH = INFO.start + (INFO.end - INFO.start) * 0.52
+export const TENGAH = INFO.start + (INFO.end - INFO.start) * 0.55
+//kamera sampai di gambarnya dulu (SAMPAI), tulisannya menyusul (BACA). kalau terbalik, gambarnya lewat di belakang tulisan
+export const SAMPAI = INFO.start + 0.068
+export const BACA = INFO.start + 0.062
 //di HP bagian tentang & asal juga dibagi dua: foto lalu sertifikat, peta lalu foto tempat
 export const TAHAP2 = { about: 0.55, origin: 0.56 }
 

@@ -57,7 +57,8 @@ export async function cicil(gl: WebGLRenderer, scene: Scene, camera: Camera, kan
 }
 
 //peta bayangan memakai shader sendiri yang tidak ikut di compile().
-//lintasannya dijalankan juga, tapi benda yang mau digambar cukup didaftarkan ke compile()
+//lintasannya dijalankan juga, tapi benda yang mau digambar cukup didaftarkan ke compile().
+//benda yang masih disembunyikan ikut, supaya bayangannya tidak baru disusun saat pertama muncul
 function bayangan(gl: WebGLRenderer, scene: Scene, camera: Camera) {
     const semua = lampuDi(scene), lampu = semua.filter((l) => l.castShadow)
     const peta = gl.shadowMap, asli = gl.renderBufferDirect
@@ -66,6 +67,13 @@ function bayangan(gl: WebGLRenderer, scene: Scene, camera: Camera) {
     peta.needsUpdate = true
     for (const l of lampu) l.shadow.needsUpdate = true
     const sudah = new Set<string>(), isi = ringkas(scene, semua)
+    const sembunyi: Object3D[] = [], terpotong: Object3D[] = []
+    scene.traverse((o) => {
+        if (!o.visible) sembunyi.push(o)
+        if (o.castShadow && o.frustumCulled) terpotong.push(o)
+    })
+    for (const o of sembunyi) o.visible = true
+    for (const o of terpotong) o.frustumCulled = false
     gl.renderBufferDirect = (_kamera, _adegan, _bentuk: BufferGeometry, m: MeshDepthMaterial, o: Object3D) => {
         const kunci = [ciri(m, o), m.alphaTest, !!m.map, !!m.alphaMap].join()
         if (sudah.has(kunci)) return
@@ -78,6 +86,8 @@ function bayangan(gl: WebGLRenderer, scene: Scene, camera: Camera) {
         peta.render(lampu, scene, camera)
     } finally {
         gl.renderBufferDirect = asli
+        for (const o of sembunyi) o.visible = false
+        for (const o of terpotong) o.frustumCulled = true
         Object.assign(peta, semula)
         lampu.forEach((l, i) => (l.shadow.needsUpdate = perlu[i]))
     }

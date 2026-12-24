@@ -5,7 +5,8 @@ import type { Loader } from './assets'
 import { Jam } from './Jam'
 import { Ketajaman } from './Ketajaman'
 import { lens } from './lens'
-import { quality, reducedMotion } from './quality'
+import { reducedMotion } from './gerak'
+import { quality } from './quality'
 import type { Frame, StageSet } from './StageSet'
 import { cicil, susun } from './susun'
 import { createPose } from './Track'
@@ -151,11 +152,15 @@ export class Director {
             this.gl.initTexture(t)
             if (pelan) await new Promise((r) => setTimeout(r))
         }
-        if (pelan) await this.hangatkan(set)
+        if (pelan) {
+            this.post.hangatkan()
+            await this.hangatkan(set)
+        }
         set.warm = true
     }
 
-    //gambar beberapa benda per bingkai ke kanvas kecil: bentuknya terkirim ke kartu grafis sebelum adegannya tampil
+    //gambar beberapa benda per bingkai ke kanvas kecil: bentuknya terkirim ke kartu grafis sebelum adegannya tampil.
+    //yang masih disembunyikan (belum waktunya dibangun) ikut, supaya tidak tersendat saat pertama muncul
     private async hangatkan(set: StageSet) {
         const cam = new PerspectiveCamera(40, 1, set.near, set.far), o = createPose()
         set.trackAt(0, false).sample(0, o)
@@ -166,7 +171,7 @@ export class Director {
         const benda: Object3D[] = [], lampu: Object3D[] = []
         set.scene.traverse((b) => {
             if ((b as Light).isLight) lampu.push(b)
-            else if ((b as Mesh).geometry && b.visible) benda.push(b)
+            else if ((b as Mesh).geometry) benda.push(b)
         })
         for (const q of lampu) q.layers.enable(HANGAT)
         for (let i = 0; i < benda.length; i += 5) {
@@ -178,10 +183,14 @@ export class Director {
             }
             set.update({ t: 0, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
             applyMood(set.mood)
+            const buka: Object3D[] = []
+            for (const b of grup) for (let o: Object3D | null = b; o; o = o.parent) if (!o.visible) buka.push(o)
+            for (const o of buka) o.visible = true
             this.gl.setRenderTarget(this.kecil)
             this.gl.shadowMap.needsUpdate = true
             this.gl.render(set.scene, cam)
             this.gl.setRenderTarget(null)
+            for (const o of buka) o.visible = false
             grup.forEach((b, k) => {
                 b.layers.disable(HANGAT)
                 b.frustumCulled = cull[k]

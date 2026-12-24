@@ -15,7 +15,7 @@ import { LEAF, scatter, worldly, type Spot } from '../../fx/Props'
 import { Sky } from '../../fx/Sky'
 import { GLSL_COMMON, shared, type Mood } from '../../fx/uniforms'
 import { WORLD_PHASES } from '../../film/journey'
-import { naik, TENGAH, zona } from '../../film/zona'
+import { naik, SAMPAI, TENGAH, zona } from '../../film/zona'
 import { bedPoint, BEDS, createYard, LAMPS, landY, YARD } from './pave'
 import { createTotems, PHONE } from './totem'
 import { createTower } from './tower'
@@ -66,7 +66,7 @@ export class Plaza extends StageSet {
             { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
             { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
             { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
-            { t: I.start + 0.085, ...bidik(a, zona.routinely1, 44, aspect, arah) },
+            { t: SAMPAI, ...bidik(a, zona.routinely1, 44, aspect, arah) },
             { t: TENGAH - 0.015, ...bidik(a, zona.routinely1, 44, aspect, { ...arah, dekat: 1.03 }) },
             { t: TENGAH + 0.035, ...bidik(b, zona.routinely2, 44, aspect, arah) },
             { t: I.end - 0.01, ...bidik(b, zona.routinely2, 44, aspect, { ...arah, dekat: 1.03 }) },
@@ -235,7 +235,7 @@ export class Plaza extends StageSet {
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         const k = smooth(4.12, 5, v)
         //hanya ponsel yang sedang dilihat yang menyala penuh. saat kamera pindah, ponsel pertama turun supaya tidak lewat di belakang tulisan
-        const dekat = smooth(I.start + 0.04, I.start + 0.085, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t)), pindah = smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
+        const dekat = smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t)), pindah = smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
         this.set(v, k, [1 - pindah, 1, pindah].map((n) => lerp(0.4, n, dekat)), pindah)
         this.look.bloomFrom = lerp(1, 8, dekat)
         this.look.vignette = lerp(0.3, 0.1, dekat)

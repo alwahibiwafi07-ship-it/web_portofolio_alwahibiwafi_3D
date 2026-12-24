@@ -24,7 +24,8 @@ import {
     type Texture,
     type WebGLRenderer,
 } from 'three'
-import { quality, reducedMotion } from '../engine/quality'
+import { reducedMotion } from '../engine/gerak'
+import { quality } from '../engine/quality'
 import { createLook, type Look } from '../engine/StageSet'
 
 //jalur gambar. ada dua ukuran:
@@ -396,6 +397,12 @@ export class Post {
 
     cobaUdara(m: ShaderMaterial) {
         this.lembar.gambar(m, this.udara)
+        this.gl.setRenderTarget(null)
+    }
+
+    //berkas cahaya baru dipakai di dunia pertama: digambar sekali di latar supaya tidak tersendat saat dimasuki
+    hangatkan() {
+        this.rays?.render(this.lembar, this.adegan.texture, this.adegan.depthTexture, this.sun)
         this.gl.setRenderTarget(null)
     }
 

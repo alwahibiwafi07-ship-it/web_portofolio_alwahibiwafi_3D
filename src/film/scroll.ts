@@ -1,5 +1,5 @@
 import Lenis from 'lenis'
-import { reducedMotion } from '../engine/quality'
+import { reducedMotion } from '../engine/gerak'
 import { journey } from './journey'
 
 const batas = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight)

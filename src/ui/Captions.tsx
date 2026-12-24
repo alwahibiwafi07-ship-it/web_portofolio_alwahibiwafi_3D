@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { layerRange, LAYERS, segmentIndex, SIGN_PHASE, useJourney, WORLD_PHASES, WORLDS, type SegmentId, type WorldId } from '../film/journey'
 import { getWorld, layerRows, profile, timeline, worldNumber, type Project } from '../data/profile'
 import { film, useFilm } from '../film/film'
-import { TAHAP2, TENGAH, zona, type NamaZona } from '../film/zona'
+import { BACA, SAMPAI, TAHAP2, TENGAH, zona, type NamaZona } from '../film/zona'
 import { cx, Inline, Luar, Meta, Panah, Panel, Tirai, urut, useVar } from './bits'
 import Credits from './Credits'
 
@@ -18,6 +18,7 @@ type Step = 'judul' | 'info1' | 'info2' | null
 function stepAt(local: number): Step {
     if (local < 0.03 || local > INFO.end + 0.01) return null
     if (local < INFO.start + 0.012) return 'judul'
+    if (local < BACA || Math.abs(local - TENGAH - 0.004) < 0.012) return null //kamera sedang bergeser
     return local < TENGAH ? 'info1' : 'info2'
 }
 
@@ -115,7 +116,7 @@ function World({ id }: { id: WorldId }) {
                 <Layers id={id} project={p} />
             </Panel>
 
-            <Panel on={step === 'info1'} className="di-kiri baca" zona={`${ZONA[id]}1`} di={[id, INFO.start + 0.06]}>
+            <Panel on={step === 'info1'} className="di-kiri baca" zona={`${ZONA[id]}1`} di={[id, SAMPAI + 0.025]}>
                 <p className="judul kecil" aria-hidden="true">
                     {p.title}
                 </p>
@@ -285,7 +286,7 @@ function Origin() {
 }
 
 function Contact() {
-    const on = useJourney(aktif('contact', 0.26, 1))
+    const on = useJourney(aktif('contact', 0.35, 1))
     const [a, b] = ui.contact.title.split(' ')
     return (
         <section className="bagian" aria-labelledby="judul-kontak">

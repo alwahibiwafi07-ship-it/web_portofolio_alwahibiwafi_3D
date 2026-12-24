@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { reducedMotion } from '../engine/quality'
+import { reducedMotion } from '../engine/gerak'
 import type { Dunia } from './dunia'
 import { journey, progressOf, type JourneyState, type SegmentId } from './journey'
 import { Scroll } from './scroll'
