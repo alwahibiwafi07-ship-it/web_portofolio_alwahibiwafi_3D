@@ -1363,6 +1363,40 @@
         font-size: 1.3rem;
     }
 
+    /* papan di lorong terlalu kecil di HP, isinya ditulis di sudut */
+    .papan > div {
+        left: var(--tepi);
+        bottom: 20px;
+        width: 42vw;
+        height: auto;
+        clip-path: none;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        text-shadow: 0 0 14px rgb(4 9 20 / 0.95);
+    }
+
+    .papan > div.is-on {
+        opacity: 1;
+        transition-delay: 0.15s;
+    }
+
+    .papan dt {
+        font-family: var(--judul);
+        font-size: 1.35rem;
+        text-transform: uppercase;
+        line-height: 1.1;
+    }
+
+    .papan dd {
+        margin-top: 0.2rem;
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+
+    .lapisan-isi .redup {
+        display: none;
+    }
+
     #judul-kontak .tirai {
         display: inline-block;
         vertical-align: top;

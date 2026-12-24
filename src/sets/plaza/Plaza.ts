@@ -179,7 +179,7 @@ export class Plaza extends StageSet {
     }
 
     //v 0..5 lapisan bangunan, k 0..1 subuh ke pagi
-    private set(v: number, k: number, terang = [0.4, 0.4, 0.4]) {
+    private set(v: number, k: number, terang = [0.4, 0.4, 0.4], turun = 0) {
         const m: Mood = this.mood
         const az = lerp(SUBUH.az, PAGI.az, k) * DEG, el = lerp(SUBUH.el, PAGI.el, k) * DEG
         m.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
@@ -216,7 +216,7 @@ export class Plaza extends StageSet {
         L.highlights.setRGB(1, lerp(0.97, 0.985, k), lerp(0.94, 0.95, k))
 
         this.tower.set(v, k, jam(v, k))
-        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), terang)
+        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), terang, turun)
     }
 
     get anchors() {
@@ -234,9 +234,9 @@ export class Plaza extends StageSet {
     update(f: Frame) {
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         const k = smooth(4.12, 5, v)
-        //hanya ponsel yang sedang dilihat yang menyala penuh, yang lewat di belakang tulisan padam
+        //hanya ponsel yang sedang dilihat yang menyala penuh. saat kamera pindah, ponsel pertama turun supaya tidak lewat di belakang tulisan
         const dekat = smooth(I.start + 0.04, I.start + 0.085, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t)), pindah = smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
-        this.set(v, k, [1 - pindah, 1, pindah].map((n) => lerp(0.4, n, dekat)))
+        this.set(v, k, [1 - pindah, 1, pindah].map((n) => lerp(0.4, n, dekat)), pindah)
         this.look.bloomFrom = lerp(1, 8, dekat)
         this.look.vignette = lerp(0.3, 0.1, dekat)
         this.yard.rumput.update(f.camera)

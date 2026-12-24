@@ -146,6 +146,7 @@ export async function createTotems(l: Loader, at: { x: number; z: number; r: num
         uNyata: { value: 0 },
         uTerang: { value: 1 },
     }))
+    const pertama: Mesh[] = []
     at.forEach((o, i) => {
         const g = new Group()
         g.position.set(o.x, 0, o.z)
@@ -188,12 +189,14 @@ void main() {
         s.position.set(0, y, 0.02)
         for (const m of [b, a]) m.castShadow = m.receiveShadow = true
         g.add(b, a, s)
+        if (!i) pertama.push(b, s)
         group.add(g)
     })
     return {
         group,
-        //terang tiap ponsel, 1 = warna asli tampilannya
-        set(tarik: number, nyata: number, terang: readonly number[]) {
+        //terang tiap ponsel (1 = warna asli tampilannya), turun 0..1: ponsel pertama masuk ke alasnya
+        set(tarik: number, nyata: number, terang: readonly number[], turun: number) {
+            for (const m of pertama) m.position.y = 0.36 + H / 2 - turun * (H + 0.6)
             u.forEach((q, i) => {
                 const mulai = i * 0.14
                 q.uTarik.value = Math.min(1, Math.max(0, (tarik - mulai) / (1 - 0.28)))

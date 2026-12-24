@@ -27,7 +27,7 @@ export async function createPhotos(): Promise<CanvasTexture> {
     const g = pena(c)
     g.scale(s, s)
     g.imageSmoothingQuality = 'high'
-    g.fillStyle = '#f1efe8'
+    g.fillStyle = '#ffffff' //sama dengan kertas polaroidnya
     g.fillRect(0, 0, W, H)
     const muat = (n: string) => fetch(BASE + n + '.webp').then((r) => r.blob()).then(createImageBitmap)
     const tempel = async (n: string, k: Kotak) => {
@@ -36,6 +36,11 @@ export async function createPhotos(): Promise<CanvasTexture> {
         b?.close()
     }
     await Promise.all([loadFonts(), tempel('sertifikat', PETAK.get(0)!), tempel('profil', PETAK.get(2)!), ...data.polaroid.map((n, i) => tempel(n, PETAK.get(4 + 2 * i)!))])
+    //kertas sertifikat sedikit lebih gelap dari paspartunya, supaya tepinya terlihat
+    g.globalCompositeOperation = 'multiply'
+    g.fillStyle = '#f3f1ed'
+    g.fillRect(...PETAK.get(0)!)
+    g.globalCompositeOperation = 'source-over'
     g.fillStyle = '#26303f'
     g.textAlign = 'center'
     g.textBaseline = 'middle'

@@ -355,7 +355,7 @@ export class Room extends StageSet {
                 }
                 if (b === 'foto') {
                     mapPhotos(g)
-                    const f = new MeshStandardMaterial({ map: foto, roughness: 0.42, color: '#dcdcdc' })
+                    const f = new MeshStandardMaterial({ map: foto, roughness: 0.42, color: '#e1e1e1' })
                     taruh(new Mesh(g, roomMaterial(f, 'foto', { peta, fHead: GLSL_TAJAM, fEdit: (s) => s.replace('#include <map_fragment>', 'diffuseColor.rgb *= tajam(map, vMapUv);') })), false)
                 } else if (b === 'layar') {
                     const s = new Mesh(g, this.monitor())
