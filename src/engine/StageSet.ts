@@ -41,7 +41,7 @@ export const createLook = (o: Partial<Look> = {}): Look => ({
     bloom: 0.5,
     bloomFrom: 1,
     vignette: 0.35,
-    grain: 0.016,
+    grain: 0.009,
     rays: 0,
     ao: 1.6,
     aoRadius: 0.8,

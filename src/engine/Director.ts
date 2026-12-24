@@ -3,6 +3,7 @@ import { applyMood, U } from '../fx/uniforms'
 import { Post } from '../fx/Post'
 import type { Loader } from './assets'
 import { Jam } from './Jam'
+import { Ketajaman } from './Ketajaman'
 import { lens } from './lens'
 import { quality, reducedMotion } from './quality'
 import type { Frame, StageSet } from './StageSet'
@@ -31,13 +32,11 @@ export class Director {
     private shown = 0 //progres yang sedang diperlihatkan (diperhalus)
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
-    //ketajaman: adegan digambar di resolusi sendiri (juta piksel), lepas dari ukuran kanvas
-    private luas = quality.luas[0]
-    private batas = quality.luas[2]
+    //adegan digambar di resolusi sendiri, lepas dari ukuran kanvas
+    private ketajaman: Ketajaman
     private scale = 1 //lebar gambar adegan : lebar kanvas
     private kanvas = { x: 1, y: 1 }
     private jam: Jam
-    private ukur = { d: [] as number[], g: [] as number[], jeda: 0, lama: 0, luas: 0, lancar: 0 }
     private giliran = 0
     private terakhir: StageSet | null = null
     private busy = 0 //sedang menyiapkan adegan lain di latar
@@ -71,6 +70,7 @@ export class Director {
         this.peek.layers.enable(1)
         this.post = new Post(this.gl, this.camera)
         this.jam = new Jam(this.gl)
+        this.ketajaman = new Ketajaman(this.jam)
         this.resize()
         this.efek = susun(this.gl, () => this.post.coba())
 
@@ -137,6 +137,7 @@ export class Director {
             this.gl.setRenderTarget(null)
             await siap
         }
+        if (set.udara) await susun(this.gl, () => this.post.cobaUdara(set.udara!))
         const seen = new Set<Texture>()
         set.scene.traverse((o) => {
             const m = (o as Mesh).material as (Material & Record<string, unknown>) | undefined
@@ -196,6 +197,7 @@ export class Director {
         const x = Math.max(1, Math.floor(w * pr)), y = Math.max(1, Math.floor(h * pr))
         this.size = { w, h }
         this.kanvas = { x, y }
+        this.ketajaman.kanvas = (x * y) / 1e6
         this.gl.setPixelRatio(pr)
         this.gl.setSize(w, h, false)
         this.post.setSize(x, y)
@@ -212,16 +214,15 @@ export class Director {
 
     //resolusi adegan dari jatah pikselnya
     private dalam() {
-        const { x, y } = this.kanvas
-        this.setScale(Math.min(quality.rapat, Math.sqrt((this.luas * 1e6) / (x * y))))
+        this.setScale(Math.min(quality.rapat, Math.sqrt(this.ketajaman.luas / this.ketajaman.kanvas)))
     }
 
     setScale(s: number) {
-        const { x, y } = this.kanvas
+        const { x, y } = this.kanvas, { luwes, paling, kanvas } = this.ketajaman, m = luwes ? Math.max(s, Math.sqrt(paling / kanvas)) : s
         this.scale = s
         U.uRes.value.set(Math.max(2, Math.round(x * s)), Math.max(2, Math.round(y * s)))
-        this.post.setDalam(U.uRes.value.x, U.uRes.value.y)
-        for (const c of this.cuts) this.ukuranCermin(c.set)
+        this.post.setDalam(U.uRes.value.x, U.uRes.value.y, Math.max(2, Math.round(x * m)), Math.max(2, Math.round(y * m)))
+        if (!luwes) for (const c of this.cuts) this.ukuranCermin(c.set)
     }
 
     private ukuranSet(set: StageSet) {
@@ -229,9 +230,9 @@ export class Director {
         this.ukuranCermin(set)
     }
 
-    //pantulan air: ikut mengecil di perangkat lemah, tapi tidak perlu ikut dirapatkan
+    //pantulan air tidak perlu ikut dirapatkan
     private ukuranCermin(set: StageSet) {
-        const s = Math.min(1, this.scale)
+        const s = this.ketajaman.luwes ? 0.8 : Math.min(1, this.scale)
         set.mirror?.setSize(this.kanvas.x * s, this.kanvas.y * s)
     }
 
@@ -242,66 +243,13 @@ export class Director {
             const jeda = (ms - this.last) / 1000 || 0.016
             this.last = ms
             this.frame(Math.min(0.1, jeda))
-            this.adapt(jeda)
+            if (this.ketajaman.hitung(jeda, this.busy > 0, this.frozen !== null || document.hidden || this.waiting)) this.dalam()
         }
         this.raf = requestAnimationFrame(loop)
     }
 
     stop() {
         cancelAnimationFrame(this.raf)
-    }
-
-    //ketajaman gambar mengikuti kekuatan perangkat.
-    //tersendat: piksel dikurangi sesuai besarnya keterlambatan, dikembalikan kalau tidak menolong (layar memang 30 gambar per detik)
-    //lancar: piksel ditambah selama kartu grafis masih longgar. tanpa stopwatch cukup sekali dicoba, dibatalkan kalau menjadi berat
-    private adapt(dt: number) {
-        const u = this.ukur, ms = this.jam.ambil()
-        if (this.frozen !== null || document.hidden || this.waiting || dt > 0.25) {
-            u.d.length = u.g.length = 0
-            return
-        }
-        if (u.jeda > 0) {
-            u.jeda--
-            return
-        }
-        u.d.push(dt)
-        if (ms) u.g.push(ms)
-        if (u.d.length < 60) return
-        //rata-rata tanpa 6 bingkai terlambat, supaya sendatan sesaat tidak ikut dihitung
-        const rata = u.d.sort((a, b) => a - b).slice(0, 54).reduce((a, b) => a + b) / 54
-        const kartu = u.g.length > 20 ? u.g.sort((a, b) => a - b)[Math.floor(u.g.length * 0.6)] : 0
-        u.d.length = u.g.length = 0
-        const berat = rata > (this.busy ? 0.03 : 0.0185) //di bawah ±55 gambar per detik
-        const [, min] = quality.luas
-        if (u.lama) {
-            const gagal = this.luas < u.luas ? berat && rata > u.lama * 0.94 : berat || rata > u.lama * 1.1
-            const semula = u.luas
-            u.lama = 0
-            if (gagal) {
-                if (this.luas > semula) this.batas = semula
-                this.ganti(semula)
-                u.jeda = 900
-                return
-            }
-        }
-        if (berat && this.luas > min) {
-            //keterlambatan yang bukan karena kartu grafis tidak akan tertolong oleh gambar yang lebih kecil
-            if (kartu && kartu < 9) return
-            this.batas = this.luas * 0.95
-            this.coba(rata, Math.max(min, this.luas * Math.min(0.8, Math.max(0.4, kartu ? 12.5 / kartu : 0.0165 / rata))))
-        } else if (!this.busy && !berat && this.luas < this.batas * 0.92) {
-            if (kartu ? kartu < 8 : !this.jam.ada && rata < 0.0175 && ++u.lancar === 3) this.coba(rata, Math.min(this.batas, this.luas * (kartu ? Math.min(1.5, 10 / kartu) : 1.6)))
-        }
-    }
-
-    private coba(rata: number, luas: number) {
-        Object.assign(this.ukur, { lama: rata, luas: this.luas, jeda: 12 })
-        this.ganti(luas)
-    }
-
-    private ganti(luas: number) {
-        this.luas = luas
-        this.dalam()
     }
 
     jump() {
@@ -314,6 +262,7 @@ export class Director {
         const goal = this.progress()
         this.shown += (goal - this.shown) * (this.still ? 1 : 1 - Math.exp(-dt * 9))
         if (Math.abs(goal - this.shown) < 1e-5) this.shown = goal
+        if (this.ketajaman.gerakkan(Math.abs(goal - this.shown) > 2e-4, dt)) this.dalam()
         const p = this.shown
         const cut = this.cutAt(p)
         if (!cut) return
@@ -394,7 +343,7 @@ export class Director {
 
     private draw(set: StageSet, t: number, dt: number) {
         this.gl.info.reset()
-        this.jam.mulai()
+        this.jam.mulai((U.uRes.value.x * U.uRes.value.y) / 1e6)
         U.uTime.value = this.time
         this.aim(set, t, dt)
         const f: Frame = { t, dt, time: this.time, camera: this.camera, still: this.still, director: this }

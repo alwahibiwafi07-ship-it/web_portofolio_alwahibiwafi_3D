@@ -28,7 +28,8 @@ import { quality, reducedMotion } from '../engine/quality'
 import { createLook, type Look } from '../engine/StageSet'
 
 //jalur gambar. ada dua ukuran:
-//"dalam"  = adegan digambar di sini. di kartu grafis kuat lebih besar dari layar, lalu dirapatkan supaya tajam
+//"dalam"  = adegan digambar di sini. di kartu grafis kuat lebih besar dari layar, lalu dirapatkan supaya tajam.
+//           di perangkat lain hanya sebagian kanvasnya yang dipakai, jadi ukurannya bisa berubah tanpa tersendat
 //"kanvas" = piksel layar yang sebenarnya. semua efek akhir dikerjakan satu kali di ukuran ini
 
 const VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`
@@ -36,6 +37,13 @@ const LUM = 'vec3(.2126, .7152, .0722)'
 
 const bahan = (fragmentShader: string, uniforms: Record<string, IUniform>) =>
     new ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false })
+
+//bagian kanvas adegan yang sedang dipakai (0..1), dan batasnya supaya sisa gambar lama tidak ikut terbaca
+const bagian = { uBagian: { value: new Vector2(1, 1) }, uBatas: { value: new Vector2(1, 1) } }
+const BAGIAN = /* glsl */ `
+uniform vec2 uBagian; uniform vec2 uBatas;
+vec2 isi(vec2 uv) { return min(uv * uBagian, uBatas); }
+`
 
 //selembar penuh layar, dipakai bergantian oleh semua efek
 class Lembar {
@@ -63,16 +71,17 @@ class Rays {
     private tmp = kecil()
     private mask = bahan(
         /* glsl */ `
+${BAGIAN}
 uniform sampler2D tIn; uniform sampler2D tDepth; uniform vec2 uSun; uniform float uAspect; varying vec2 vUv;
 void main() {
-    float d = texture2D(tDepth, vUv).r;
-    vec3 c = min(texture2D(tIn, vUv).rgb, vec3(6.));
+    float d = texture2D(tDepth, isi(vUv)).r;
+    vec3 c = min(texture2D(tIn, isi(vUv)).rgb, vec3(6.));
     float l = dot(c, vec3(.3, .55, .15));
     vec2 q = (vUv - uSun) * vec2(uAspect, 1.);
     float dekat = exp(-dot(q, q) * 5.);
     gl_FragColor = vec4(c * smoothstep(.55, 1.8, l) * step(.99999, d) * dekat, 1.);
 }`,
-        { tIn: { value: null }, tDepth: { value: null }, uSun: { value: new Vector2() }, uAspect: { value: 1 } },
+        { ...bagian, tIn: { value: null }, tDepth: { value: null }, uSun: { value: new Vector2() }, uAspect: { value: 1 } },
     )
     private blur = bahan(
         /* glsl */ `
@@ -120,20 +129,21 @@ class Pendar {
     private lebar = new MipmapBlurPass()
     readonly saring = bahan(
         /* glsl */ `
+${BAGIAN}
 uniform sampler2D tIn; uniform vec2 uGeser; uniform float uMulai; varying vec2 vUv;
 void main() {
     //satu titik yang terlalu terang tidak boleh melebar menjadi kilatan
     vec3 s = vec3(0.); float w = 0.;
     for (int i = 0; i < 4; i++) {
         vec2 o = vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.);
-        vec3 c = clamp(texture2D(tIn, vUv + o * uGeser).rgb, 0., 64.);
+        vec3 c = clamp(texture2D(tIn, isi(vUv + o * uGeser)).rgb, 0., 64.);
         float k = 1. / (1. + .35 * dot(c, ${LUM}));
         s += c * k; w += k;
     }
     s /= w;
     gl_FragColor = vec4(s * smoothstep(uMulai, uMulai + .4, dot(s, ${LUM})), 1.);
 }`,
-        { tIn: { value: null }, uGeser: { value: new Vector2() }, uMulai: { value: 1 } },
+        { ...bagian, tIn: { value: null }, uGeser: { value: new Vector2() }, uMulai: { value: 1 } },
     )
 
     constructor(private gl: WebGLRenderer) {
@@ -167,6 +177,7 @@ void main() {
 
 //tahap akhir seperti di laboratorium film: dirapatkan & dipertajam, pencahayaan, tone mapping, warna, vinyet, butiran, tutupan
 const AKHIR = /* glsl */ `
+${BAGIAN}
 uniform sampler2D tIn; uniform sampler2D tPendar; uniform sampler2D tRays; uniform sampler2D tUdara; uniform float uUdara;
 uniform vec2 uKanvas; uniform vec2 uDalam; uniform float uTajam;
 uniform float uPendar; uniform float uRays; uniform float uExposure; uniform float uContrast; uniform float uSaturation;
@@ -177,7 +188,7 @@ varying vec2 vUv;
 //cahaya sangat terang ditekan ke 0..1 selama dicampur, supaya tepinya tetap halus
 vec3 tekan(vec3 c) { return c / (1. + max(dot(c, ${LUM}), 0.) * uExposure); }
 vec3 lepas(vec3 c) { return c / max(1. - dot(c, ${LUM}) * uExposure, 1e-3); }
-vec3 baca(vec2 uv) { return tekan(max(texture2D(tIn, uv).rgb, 0.)); }
+vec3 baca(vec2 uv) { return tekan(max(texture2D(tIn, isi(uv)).rgb, 0.)); }
 //terang menurut mata
 float rasa(vec3 c) { return sqrt(max(dot(c, ${LUM}) * uExposure, 0.)); }
 
@@ -288,6 +299,7 @@ export class Post {
         this.pendar = new Pendar(gl)
         const u = (value: unknown) => ({ value })
         this.akhir = bahan(AKHIR, {
+            ...bagian,
             tIn: u(null), tPendar: u(this.pendar.texture), tRays: u(this.rays?.out.texture ?? null), tUdara: u(this.udara.texture), uUdara: u(0),
             uKanvas: u(new Vector2(1, 1)), uDalam: u(new Vector2(1, 1)), uTajam: u(quality.tajam),
             uPendar: u(0), uRays: u(0), uExposure: u(1), uContrast: u(1), uSaturation: u(1),
@@ -322,11 +334,18 @@ export class Post {
         this.udara.setSize(Math.max(4, Math.round(w / 3)), Math.max(4, Math.round(h / 3)))
     }
 
-    //ukuran gambar adegan (piksel)
-    setDalam(w: number, h: number) {
+    //ukuran gambar adegan (piksel) di dalam kanvas sebesar W x H
+    setDalam(w: number, h: number, W: number, H: number) {
+        const t = this.adegan
+        if (t.width !== W || t.height !== H) {
+            t.setSize(W, H)
+            this.ao?.setSize(W, H)
+        }
+        //tanpa gunting (scissor): di windows justru lebih lambat
+        t.viewport.set(0, 0, w, h)
+        bagian.uBagian.value.set(w / W, h / H)
+        bagian.uBatas.value.set((w - 0.5) / W, (h - 0.5) / H)
         this.akhir.uniforms.uDalam.value.set(w, h)
-        this.adegan.setSize(w, h)
-        this.ao?.setSize(w, h)
     }
 
     render(scene: Scene, look: Look, sunDir: Vector3, udara: ShaderMaterial | null = null) {
@@ -373,6 +392,11 @@ export class Post {
     //semua lintasan dijalankan sekali (untuk susun(), supaya shader-nya siap)
     coba() {
         this.render(new Scene(), createLook({ rays: 1 }), this.camera.getWorldDirection(new Vector3()))
+    }
+
+    cobaUdara(m: ShaderMaterial) {
+        this.lembar.gambar(m, this.udara)
+        this.gl.setRenderTarget(null)
     }
 
     dispose() {

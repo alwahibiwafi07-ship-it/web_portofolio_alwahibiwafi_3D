@@ -400,6 +400,8 @@ export class Room extends StageSet {
         s.target.position.set(-1.4, 1.3, 1.6)
         scene.add(s, s.target, this.out.group, this.dust.points, this.steam.mesh, tembokLuar())
 
+        this.udara = this.beam.material //shader-nya ikut disiapkan di awal
+
         //kaca jendela memantulkan seisi kamar
         await this.potret(gl)
     }
@@ -546,7 +548,7 @@ void main() {
         const foto = smooth(1.2, 1.27, t) * (1 - smooth(1.78, 1.86, t))
         look.bloomFrom = lerp(1, 5, foto)
         look.vignette = lerp(0.3, 0.12, foto)
-        look.grain = 0.016
+        look.grain = 0.009
         look.ao = 1.1
         look.aoRadius = 0.22
         look.rays = 0
@@ -558,10 +560,9 @@ void main() {
     private intip(f: Frame) {
         const w = this.world
         if (!w?.warm) return false
-        const { x, y } = U.uRes.value
         if (!this.rt) {
-            const maks = quality.small ? 1280 : 2048
-            const lebar = Math.min(maks, Math.round(Math.max(x, (y * SW) / SH)))
+            const { width: x, height: y } = f.director.gl.domElement, maks = quality.small ? 1280 : quality.tier === 'tinggi' ? 2560 : 2048
+            const lebar = Math.min(maks, Math.round(1.08 * Math.max(x, (y * SW) / SH)))
             this.rt = new WebGLRenderTarget(lebar, Math.round((lebar * SH) / SW), { type: HalfFloatType, samples: quality.msaa || 2, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter })
             this.rt.texture.anisotropy = quality.aniso
             this.layar.tDunia.value = this.rt.texture

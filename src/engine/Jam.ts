@@ -7,9 +7,10 @@ type Ext = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 export class Jam {
     private gl: WebGL2RenderingContext
     private ext: Ext | null
-    private antre: WebGLQuery[] = []
+    private antre: { q: WebGLQuery; luas: number }[] = []
     private bebas: WebGLQuery[] = []
     private jalan = false
+    luas = 1 //ukuran gambar (juta piksel) milik hasil terakhir
 
     constructor(r: WebGLRenderer) {
         this.gl = r.getContext() as WebGL2RenderingContext
@@ -20,12 +21,12 @@ export class Jam {
         return !!this.ext
     }
 
-    mulai() {
+    mulai(luas: number) {
         if (!this.ext || this.antre.length > 5) return
         const q = this.bebas.pop() ?? this.gl.createQuery()
         if (!q) return
         this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q)
-        this.antre.push(q)
+        this.antre.push({ q, luas })
         this.jalan = true
     }
 
@@ -39,8 +40,9 @@ export class Jam {
         const { gl, ext, antre } = this
         let ms = 0
         if (!ext) return ms
-        while (antre.length && gl.getQueryParameter(antre[0], gl.QUERY_RESULT_AVAILABLE)) {
-            const q = antre.shift()!
+        while (antre.length && gl.getQueryParameter(antre[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+            const { q, luas } = antre.shift()!
+            this.luas = luas
             ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6
             this.bebas.push(q)
         }
