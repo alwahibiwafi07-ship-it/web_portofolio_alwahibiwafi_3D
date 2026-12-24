@@ -2,6 +2,7 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, DirectionalLight, Insta
 import type { Loader } from '../../engine/assets'
 import { findMesh, rng } from '../../engine/geom'
 import { quality } from '../../engine/quality'
+import { bidik, type Bidang } from '../../engine/lens'
 import { createLook, StageSet, type Frame } from '../../engine/StageSet'
 import { Track } from '../../engine/Track'
 import { createBirds } from '../../fx/Birds'
@@ -14,8 +15,9 @@ import { LEAF, scatter, worldly, type Spot } from '../../fx/Props'
 import { Sky } from '../../fx/Sky'
 import { GLSL_COMMON, shared, type Mood } from '../../fx/uniforms'
 import { WORLD_PHASES } from '../../film/journey'
+import { naik, TENGAH, zona } from '../../film/zona'
 import { bedPoint, BEDS, createYard, LAMPS, landY, YARD } from './pave'
-import { createTotems } from './totem'
+import { createTotems, PHONE } from './totem'
 import { createTower } from './tower'
 import { createTown } from './town'
 
@@ -33,37 +35,47 @@ const bt = (k: number) => B.start + (B.end - B.start) * k
 const SUBUH = { az: -44, el: 2.2, sun: [0.36, 0.16, 0.11], up: [0.15, 0.2, 0.36], dn: [0.06, 0.065, 0.09], a: [0.05, 0.075, 0.155], b: [0.27, 0.165, 0.185], fog: [0.0006, 0.0032] }
 const PAGI = { az: -76, el: 19, sun: [3.4, 2.5, 1.65], up: [0.6, 0.7, 0.92], dn: [0.3, 0.27, 0.24], a: [0.5, 0.6, 0.76], b: [1.15, 0.88, 0.66], fog: [0.0009, 0.0026] }
 
+//tiga ponsel raksasa di pinggir alun-alun
+const PONSEL = [
+    { x: -24.42, z: 41.85, r: -0.26 },
+    { x: -22.6, z: 42.3, r: -0.35 },
+    { x: -20.66, z: 43.02, r: -0.45 },
+]
+const pasangan = (i: number): Bidang => {
+    const a = PONSEL[i], b = PONSEL[i + 1]
+    return { x: (a.x + b.x) / 2, y: 0.36 + PHONE.h / 2, z: (a.z + b.z) / 2, w: Math.hypot(b.x - a.x, b.z - a.z) + PHONE.w + 0.24, h: PHONE.h + 0.3, hadap: (a.r + b.r) / 2 }
+}
+
 //dunia Routinely: Jam Gadang di Bukittinggi, dari subuh sampai matahari terbit
 export class Plaza extends StageSet {
-    track = new Track([
-        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
-        { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
-        { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
-        { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },
-        { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
-        { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
-        { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
-        { t: I.start + 0.09, p: [-27, 1.75, 50], l: [-15.3, 11, -1.2], fov: 41 },
-        { t: I.end - 0.02, p: [-27.35, 1.9, 50.2], l: [-15.7, 11, -1.2], fov: 41 },
-        { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
-        { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
-        { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
-    ])
-    //layar tegak: ponsel di tengah, menara menjulang tepat di belakangnya
-    override tegak = new Track([
-        { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
-        { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
-        { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
-        { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },
-        { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
-        { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
-        { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
-        { t: I.start + 0.09, p: [-26.8, 1.75, 50.3], l: [0, 11, 0], fov: 41 },
-        { t: I.end - 0.02, p: [-27.2, 1.85, 50.9], l: [0, 11, 0], fov: 41 },
-        { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
-        { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
-        { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
-    ])
+    track!: Track
+
+    constructor() {
+        super()
+        this.jalur(16 / 9)
+    }
+
+    //saat bagian info, kamera berhenti di depan ponsel raksasa: dua ponsel dulu, lalu bergeser ke dua berikutnya
+    override jalur(aspect: number) {
+        const a = pasangan(0), b = pasangan(1), arah = { turun: 0.04 }
+        this.track = new Track([
+            { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
+            { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
+            { t: bt(0.2), p: [23, 1.7, 39], l: [0, 10.4, 0], fov: 43 },
+            { t: bt(0.4), p: [5, 1.6, 31], l: [0.6, 11.4, 0], fov: 47 },
+            { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
+            { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
+            { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
+            { t: I.start + 0.085, ...bidik(a, zona.routinely1, 44, aspect, arah) },
+            { t: TENGAH - 0.015, ...bidik(a, zona.routinely1, 44, aspect, { ...arah, dekat: 1.03 }) },
+            { t: TENGAH + 0.035, ...bidik(b, zona.routinely2, 44, aspect, arah) },
+            { t: I.end - 0.01, ...bidik(b, zona.routinely2, 44, aspect, { ...arah, dekat: 1.03 }) },
+            { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
+            { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
+            { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
+        ])
+    }
+
     private tower!: Awaited<ReturnType<typeof createTower>>
     private totems!: Awaited<ReturnType<typeof createTotems>>
     private yard!: Awaited<ReturnType<typeof createYard>>
@@ -126,11 +138,7 @@ export class Plaza extends StageSet {
         s.add(this.yard.group)
         this.tower = await createTower(l)
         s.add(this.tower.group)
-        this.totems = await createTotems(l, [
-            { x: -24.42, z: 41.85, r: -0.26 },
-            { x: -22.6, z: 42.3, r: -0.35 },
-            { x: -20.82, z: 42.95, r: -0.45 },
-        ])
+        this.totems = await createTotems(l, PONSEL)
         s.add(this.totems.group)
 
         //lampu jalan: kaca & bohlam menyala sampai matahari terbit
@@ -171,7 +179,7 @@ export class Plaza extends StageSet {
     }
 
     //v 0..5 lapisan bangunan, k 0..1 subuh ke pagi
-    private set(v: number, k: number) {
+    private set(v: number, k: number, terang = [0.4, 0.4, 0.4]) {
         const m: Mood = this.mood
         const az = lerp(SUBUH.az, PAGI.az, k) * DEG, el = lerp(SUBUH.el, PAGI.el, k) * DEG
         m.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
@@ -208,7 +216,7 @@ export class Plaza extends StageSet {
         L.highlights.setRGB(1, lerp(0.97, 0.985, k), lerp(0.94, 0.95, k))
 
         this.tower.set(v, k, jam(v, k))
-        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), lerp(0.8, 0.74, k))
+        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), terang)
     }
 
     get anchors() {
@@ -217,17 +225,20 @@ export class Plaza extends StageSet {
 
     //selama dibangun: menara di kanan & tulisan di kiri. layar tegak: menara di atas, tulisan di bawah
     override bingkai(t: number, aspect: number): [number, number, number] {
-        const baca = smooth(I.start, I.start + 0.07, t), akhir = 1 - smooth(0.9, 0.94, t)
-        const k = smooth(0.03, 0.13, t) * (1 - baca)
-        if (aspect < 1) return [0, 0.15 * k + 0.18 * baca * akhir, 1 - 0.12 * k]
+        const k = smooth(0.03, 0.13, t) * (1 - smooth(I.start, I.start + 0.07, t))
+        if (aspect < 1) return [0, naik('routinely0') * k, 1 - 0.12 * k]
         const sempit = Math.max(0, 1.75 / aspect - 1)
-        return [0.14 * k - (0.012 + 0.08 * sempit) * baca * akhir, 0, 1 + (0.06 + sempit * 0.5) * k + (0.05 + 0.7 * sempit) * baca * akhir]
+        return [0.14 * k, 0, 1 + (0.06 + sempit * 0.5) * k]
     }
 
     update(f: Frame) {
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         const k = smooth(4.12, 5, v)
-        this.set(v, k)
+        //hanya ponsel yang sedang dilihat yang menyala penuh, yang lewat di belakang tulisan padam
+        const dekat = smooth(I.start + 0.04, I.start + 0.085, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t)), pindah = smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
+        this.set(v, k, [1 - pindah, 1, pindah].map((n) => lerp(0.4, n, dekat)))
+        this.look.bloomFrom = lerp(1, 8, dekat)
+        this.look.vignette = lerp(0.3, 0.1, dekat)
         this.yard.rumput.update(f.camera)
         //turun dari awan di awal, masuk ke lorong gelap di akhir
         const turun = 1 - smooth(0, 0.045, f.t), gelap = smooth(0.978, 0.998, f.t)

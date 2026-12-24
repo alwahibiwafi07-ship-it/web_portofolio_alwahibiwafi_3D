@@ -1,16 +1,18 @@
+import { useLayoutEffect } from 'react'
 import { layerRange, LAYERS, segmentIndex, SIGN_PHASE, useJourney, WORLD_PHASES, WORLDS, type SegmentId, type WorldId } from '../film/journey'
 import { getWorld, layerRows, profile, timeline, worldNumber, type Project } from '../data/profile'
 import { film, useFilm } from '../film/film'
+import { TAHAP2, TENGAH, zona, type NamaZona } from '../film/zona'
 import { cx, Inline, Luar, Meta, Panah, Panel, Tirai, urut, useVar } from './bits'
 import Credits from './Credits'
 
 const { identity, ui } = profile
 const PERJALANAN = timeline()
 
-//bagian info dibagi dua layar baca: masalah + solusi, lalu hasil + teknologi + tautan
 const INFO = WORLD_PHASES.info
-const TENGAH = INFO.start + (INFO.end - INFO.start) * 0.52
 const B = WORLD_PHASES.build
+
+const ZONA = { worldAwak: 'awak', worldRoutinely: 'routinely' } as const
 
 type Step = 'judul' | 'info1' | 'info2' | null
 function stepAt(local: number): Step {
@@ -28,7 +30,7 @@ function Hero() {
     const [depan, ...belakang] = identity.name.split(' ')
     return (
         <section className="bagian" aria-labelledby="judul-awal">
-            <Panel on={on} className="di-kiri hero" di={['hero', 0]}>
+            <Panel on={on} className="di-kiri hero" zona="hero" di={['hero', 0]}>
                 <p className="sapaan" style={urut(1)}>
                     {ui.hero.greeting}
                 </p>
@@ -95,7 +97,7 @@ function World({ id }: { id: WorldId }) {
     const judul = `judul-${id}`
     return (
         <section className="bagian" aria-labelledby={judul}>
-            <Panel on={step === 'judul'} className="di-kiri dunia" di={[id, 0.3]}>
+            <Panel on={step === 'judul'} className="di-kiri dunia" zona={`${ZONA[id]}0`} di={[id, 0.3]}>
                 <p className="nomor" style={urut(0)}>
                     {ui.world.count} {worldNumber(id)} {ui.world.of} {WORLDS.length}
                 </p>
@@ -113,7 +115,7 @@ function World({ id }: { id: WorldId }) {
                 <Layers id={id} project={p} />
             </Panel>
 
-            <Panel on={step === 'info1'} className="di-kiri baca" di={[id, INFO.start + 0.06]}>
+            <Panel on={step === 'info1'} className="di-kiri baca" zona={`${ZONA[id]}1`} di={[id, INFO.start + 0.06]}>
                 <p className="judul kecil" aria-hidden="true">
                     {p.title}
                 </p>
@@ -136,7 +138,7 @@ function World({ id }: { id: WorldId }) {
                 )}
             </Panel>
 
-            <Panel on={step === 'info2'} className="di-kiri baca" di={[id, TENGAH + 0.06]}>
+            <Panel on={step === 'info2'} className="di-kiri baca" zona={`${ZONA[id]}2`} di={[id, TENGAH + 0.06]}>
                 <p className="judul kecil" aria-hidden="true">
                     {p.title}
                 </p>
@@ -208,17 +210,18 @@ function Skills() {
 
 function About() {
     const on = useJourney(aktif('about', 0.2, 0.92))
+    const tahap = useJourney((s) => (s.segment === 'about' && s.local >= TAHAP2.about ? 2 : 1))
     const kursus = profile.education.filter((e) => e.kind !== 'sekolah')
     return (
         <section className="bagian" aria-labelledby="judul-tentang">
-            <Panel on={on} className="di-kanan" di={['about', 0.55]}>
-                <h2 id="judul-tentang" className="judul sedang">
+            <Panel on={on} className="di-kanan" zona="about1 about2" tahap={tahap} di={['about', 0.45]}>
+                <h2 id="judul-tentang" className="judul sedang" data-tahap="1">
                     <Tirai i={0}>{ui.about.title}</Tirai>
                 </h2>
-                <p className="pembuka" style={urut(1)}>
+                <p className="pembuka" style={urut(1)} data-tahap="1">
                     {profile.selfTaught} {identity.status}
                 </p>
-                <div className="riwayat" style={urut(2)}>
+                <div className="riwayat" style={urut(2)} data-tahap="1">
                     <h3 className="sub">{ui.about.experience}</h3>
                     {profile.experience.map((e) => (
                         <div key={e.id}>
@@ -232,7 +235,7 @@ function About() {
                         </div>
                     ))}
                 </div>
-                <div className="riwayat" style={urut(3)}>
+                <div className="riwayat" style={urut(3)} data-tahap="2">
                     <h3 className="sub">{ui.about.education}</h3>
                     {kursus.map((e) => (
                         <div key={e.id}>
@@ -254,18 +257,21 @@ function About() {
 
 function Origin() {
     const on = useJourney(aktif('origin', 0.24, 0.92))
+    const tahap = useJourney((s) => (s.segment === 'origin' && s.local >= TAHAP2.origin ? 2 : 1))
     const kata = profile.origin.title.split(' ke ')
     return (
         <section className="bagian" aria-labelledby="judul-asal">
-            <Panel on={on} className="di-kiri" di={['origin', 0.55]}>
-                <h2 id="judul-asal" className="judul sedang">
+            <Panel on={on} className="di-kiri" zona="origin1 origin2" tahap={tahap} di={['origin', 0.42]}>
+                <h2 id="judul-asal" className="judul sedang" data-tahap="1">
                     <Tirai i={0}>{kata[0]}</Tirai> <Tirai i={1}>ke {kata[1]}</Tirai>
                 </h2>
-                <p className="pembuka" style={urut(2)}>
+                <p className="pembuka" style={urut(2)} data-tahap="1">
                     {profile.origin.text}
                 </p>
-                <h3 className="sub sr">{ui.origin.timeline}</h3>
-                <ol className="jalur" style={urut(3)}>
+                <h3 className="sub perjalanan" data-tahap="2">
+                    {ui.origin.timeline}
+                </h3>
+                <ol className="jalur" style={urut(3)} data-tahap="2">
                     {PERJALANAN.map((t) => (
                         <li key={t.id}>
                             <p className="kuat">{t.title}</p>
@@ -283,7 +289,7 @@ function Contact() {
     const [a, b] = ui.contact.title.split(' ')
     return (
         <section className="bagian" aria-labelledby="judul-kontak">
-            <Panel on={on} className="di-kiri" di={['contact', 1]}>
+            <Panel on={on} className="di-kiri" zona="contact" di={['contact', 1]}>
                 <h2 id="judul-kontak" className="judul besar">
                     <Tirai i={0}>{a}</Tirai> <Tirai i={1}>{b}</Tirai>
                 </h2>
@@ -309,8 +315,38 @@ function Contact() {
     )
 }
 
+//letak tiap blok tulisan diukur, supaya kamera tahu ruang mana yang kosong untuk gambarnya
+function ukur() {
+    const W = window.innerWidth, H = document.querySelector('.panggung')?.clientHeight || window.innerHeight
+    const tegak = W <= window.innerHeight, menu = (document.querySelector<HTMLElement>('.kepala')?.offsetHeight ?? 60) - 6
+    let berubah = false
+    for (const el of document.querySelectorAll<HTMLElement>('[data-zona]')) {
+        const nama = el.dataset.zona!.split(' ') as NamaZona[], semula = el.dataset.langkah
+        nama.forEach((n, i) => {
+            if (nama.length > 1) el.dataset.langkah = String(i + 1)
+            const { offsetLeft: x, offsetTop: y, offsetWidth: w } = el
+            const z = tegak ? ([0.035, 0.965, menu / H, (y - 16) / H] as const) : x + w / 2 < W / 2 ? ([(x + w + 40) / W, 0.965, menu / H, 0.95] as const) : ([0.045, (x - 48) / W, menu / H, 0.95] as const)
+            if (z.some((v, k) => Math.abs(v - zona[n][k]) > 0.004)) {
+                zona[n] = z
+                berubah = true
+            }
+        })
+        if (semula) el.dataset.langkah = semula
+    }
+    if (berubah) film.susunJalur()
+}
+
 //tulisan di atas film. posisinya tetap di layar, halaman digulir lewat penyangga di App
 export default function Captions() {
+    useLayoutEffect(() => {
+        ukur()
+        window.addEventListener('resize', ukur)
+        document.fonts.addEventListener('loadingdone', ukur)
+        return () => {
+            window.removeEventListener('resize', ukur)
+            document.fonts.removeEventListener('loadingdone', ukur)
+        }
+    }, [])
     return (
         <main id="isi" className="tulisan">
             <Hero />

@@ -26,13 +26,14 @@ import {
 } from 'three'
 import type { Loader } from '../../engine/assets'
 import { toFloat } from '../../engine/geom'
-import { lens } from '../../engine/lens'
+import { bidik, lebarPandang, lens, type Bidang } from '../../engine/lens'
 import { quality } from '../../engine/quality'
 import { StageSet, type Frame, type Look } from '../../engine/StageSet'
 import { susun } from '../../engine/susun'
-import { Track, type Pose } from '../../engine/Track'
+import { Track, type Key, type Pose } from '../../engine/Track'
 import { EnvMix } from '../../fx/EnvMix'
 import { GLSL_COMMON, GLSL_TAJAM, shared, U } from '../../fx/uniforms'
+import { naik, zona, type NamaZona } from '../../film/zona'
 import { createBeam, createDust, createSteam } from './air'
 import data from './data.json'
 import { L, roomMaterial, type RoomMat } from './light'
@@ -40,6 +41,7 @@ import { createOutside } from './outside'
 import { createPhotos, mapPhotos } from './photos'
 import { createMonitor, createPhone } from './screens'
 
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
@@ -77,6 +79,13 @@ const BAHAN: Record<string, Bahan> = {
     rute: { r: 0.35, m: 0.6, warna: '#f0b45a', nyala: '#ff9d3c', kuat: 0.5 },
     mini: { r: 0.7 },
 }
+
+//bingkai di dinding, letaknya sama dengan scripts/dunia/bl/kamar.py
+const PROFIL: Bidang = { x: -1.95, y: 1.6, z: 0, w: 0.52, h: 0.6 }
+const SERTIFIKAT: Bidang = { x: -1.205, y: 1.6, z: 0, w: 0.81, h: 0.63 }
+const BERDUA: Bidang = { x: -1.507, y: 1.6, z: 0, w: 1.42, h: 0.63 }
+const PETA: Bidang = { x: -4.02, y: 1.56, z: 0, w: 1.44, h: 1.52 }
+const POLAROID: Bidang = { x: -2.745, y: 1.904, z: 0, w: 1.02, h: 0.86 }
 
 const WAKTU = { malam: 2 + 21 / 60, pagi: 5 + 52 / 60 } //jam weker di meja
 //letak jam weker, sama dengan scripts/dunia/kamar-benda.mjs
@@ -123,7 +132,6 @@ export class Room extends StageSet {
     track!: Track
     //fajar: mundur dari monitor, lalu dinding tentang, peta asal, dan meja di dekat jendela
     private day!: Track
-    private dayTegak!: Track
     //dunia di balik layar monitor (Awak Punyo), dipasang dari luar
     world: StageSet | null = null
     private rt: WebGLRenderTarget | null = null
@@ -166,47 +174,76 @@ export class Room extends StageSet {
         this.jalur(16 / 9)
     }
 
-    //titik akhir malam = layar monitor pas memenuhi layar pengunjung, jadi dihitung dari bentuk layarnya
-    private jalur(aspect: number) {
+    override jalur(aspect: number) {
+        const tegak = aspect < 1
+        //titik akhir malam = layar monitor pas memenuhi layar pengunjung, jadi dihitung dari bentuk layarnya
         const fov = 32 //sama dengan lensa awal dunia Awak Punyo
         const k = Math.tan((lens(fov, aspect) * Math.PI) / 360)
         const d = Math.min(SH / 2 / k, SW / 2 / (k * aspect)) * 0.98
-        const dekat = { p: [SX, SY, SZ + d], l: [SX, SY, SZ], fov } as const
+        const dekat: Omit<Key, 't'> = { p: [SX, SY, SZ + d], l: [SX, SY, SZ], fov }
         this.jarak = d
-        this.track = new Track([
-            { t: 0, p: [-0.64, 1.31, 2.1], l: [1, 1.22, 0.4], fov: 40 },
-            { t: 0.55, p: [-0.36, 1.29, 1.78], l: [0.97, 1.2, 0.35], fov: 38 },
-            { t: 0.8, p: [0.3, 1.24, 1.36], l: [0.87, 1.185, 0.3], fov: 34 },
-            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
-        ])
+        //layar tegak: monitor memenuhi lebar layar di atas tulisan
+        const depan = (lebar: number, x: number, y: number): Omit<Key, 't'> => {
+            const j = (SW * 1.08) / lebar / 2 / lebarPandang(38, aspect)
+            return { p: [SX + x * j, SY + y * j, SZ + j], l: [SX + 0.02, SY, SZ], fov: 38 }
+        }
+        this.track = new Track(
+            tegak
+                ? [
+                      { t: 0, ...depan(0.68, -0.4, 0.05) },
+                      { t: 0.55, ...depan(0.82, -0.28, 0.045) },
+                      { t: 0.8, ...depan(1.2, -0.12, 0.03) },
+                      { t: 1, ...dekat },
+                  ]
+                : [
+                      { t: 0, p: [-0.64, 1.31, 2.1], l: [1, 1.22, 0.4], fov: 40 },
+                      { t: 0.55, p: [-0.36, 1.29, 1.78], l: [0.97, 1.2, 0.35], fov: 38 },
+                      { t: 0.8, p: [0.3, 1.24, 1.36], l: [0.87, 1.185, 0.3], fov: 34 },
+                      { t: 1, ...dekat },
+                  ],
+        )
+        //fajar: mundur dari monitor, lalu berhenti di depan tiap bingkai di dinding. lihat Captions.tsx untuk tulisannya
+        const b = (o: Bidang, z: NamaZona, dekat = 1, geser = 0) => bidik(o, zona[z], 37, aspect, { dekat, geser, turun: 0.02 })
+        const buka: Key[] = tegak
+            ? [
+                  { t: 1.1, p: [0.5, 1.3, 2.05], l: [0.74, 1.12, 0.25], fov: 38 },
+                  { t: 1.2, p: [-0.5, 1.45, 3.5], l: [-0.35, 1.35, 0.2], fov: 40 },
+                  { t: 1.265, ...b(PROFIL, 'about1', 0.94) },
+                  { t: 1.33, ...b(PROFIL, 'about1') },
+                  { t: 1.375, ...b(SERTIFIKAT, 'about2') },
+                  { t: 1.455, ...b(SERTIFIKAT, 'about2', 1.04) },
+              ]
+            : [
+                  { t: 1.1, p: [0.36, 1.3, 2.05], l: [0.62, 1.15, 0.25], fov: 38 },
+                  { t: 1.2, p: [-0.5, 1.5, 3.7], l: [-0.55, 1.28, 0.2], fov: 42 },
+                  { t: 1.275, ...b(BERDUA, 'about1', 1, -0.07) },
+                  { t: 1.34, ...b(BERDUA, 'about1', 1.04, -0.04) },
+                  { t: 1.4, ...b(SERTIFIKAT, 'about2', 1, 0.05) },
+                  { t: 1.46, ...b(SERTIFIKAT, 'about2', 1.03, 0.07) },
+              ]
+        const akhir: Key[] = tegak
+            ? [
+                  { t: 1.88, p: [-0.72, 1.24, 1.66], l: [0.4, 0.96, 0.4], fov: 37 },
+                  { t: 2, p: [-0.62, 1.2, 1.56], l: [0.42, 0.95, 0.42], fov: 37 },
+              ]
+            : [
+                  { t: 1.88, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36 },
+                  { t: 2, p: [-0.68, 1.17, 1.44], l: [0.44, 0.92, 0.46], fov: 36 },
+              ]
         this.day = new Track([
-            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
-            { t: 1.1, p: [0.36, 1.3, 2.05], l: [0.62, 1.15, 0.25], fov: 38 },
-            { t: 1.2, p: [-0.5, 1.5, 3.85], l: [-0.5, 1.24, 0.2], fov: 43 },
-            { t: 1.3, p: [-1.46, 1.46, 2.75], l: [-1.3, 1.33, 0], fov: 38 },
-            { t: 1.44, p: [-1.6, 1.45, 2.62], l: [-1.36, 1.33, 0], fov: 38 },
-            { t: 1.57, p: [-3.12, 1.5, 3.5], l: [-4.54, 1.43, 0], fov: 38 },
-            { t: 1.735, p: [-3.24, 1.5, 3.36], l: [-4.6, 1.43, 0], fov: 38 },
-            { t: 1.88, p: [-0.75, 1.2, 1.5], l: [0.42, 0.92, 0.45], fov: 36 },
-            { t: 2, p: [-0.68, 1.17, 1.44], l: [0.44, 0.92, 0.46], fov: 36 },
-        ])
-        //layar tegak (HP): bingkai foto, peta, dan meja tepat di tengah
-        this.dayTegak = new Track([
-            { t: 1, ...dekat, p: [...dekat.p], l: [...dekat.l] },
-            { t: 1.1, p: [0.5, 1.3, 2.05], l: [0.74, 1.12, 0.25], fov: 38 },
-            { t: 1.2, p: [-0.4, 1.5, 3.7], l: [0.1, 1.24, 0.2], fov: 42 },
-            { t: 1.3, p: [-1.84, 1.5, 2.85], l: [-1.94, 1.56, 0], fov: 37 },
-            { t: 1.44, p: [-1.96, 1.5, 2.72], l: [-1.96, 1.56, 0], fov: 37 },
-            { t: 1.57, p: [-3.7, 1.52, 3.2], l: [-4.0, 1.48, 0], fov: 37 },
-            { t: 1.735, p: [-3.3, 1.52, 3.3], l: [-3.72, 1.5, 0], fov: 37 },
-            { t: 1.88, p: [-0.72, 1.24, 1.66], l: [0.4, 0.96, 0.4], fov: 37 },
-            { t: 2, p: [-0.62, 1.2, 1.56], l: [0.42, 0.95, 0.42], fov: 37 },
+            { t: 1, ...dekat },
+            ...buka,
+            { t: 1.55, ...b(PETA, 'origin1', 1, 0.05) },
+            { t: 1.625, ...b(PETA, 'origin1', 1.04, 0.03) },
+            { t: 1.675, ...b(POLAROID, 'origin2', 1, -0.04) },
+            { t: 1.745, ...b(POLAROID, 'origin2', 1.04, -0.06) },
+            ...akhir,
         ])
     }
     private jarak = 0.6
 
-    override trackAt(t: number, tegak: boolean) {
-        return t < 1 ? this.track : tegak ? this.dayTegak : this.day
+    override trackAt(t: number) {
+        return t < 1 ? this.track : this.day
     }
 
     //goyangan kamera hilang saat menembus layar, supaya sambungan ke dunia di dalamnya pas
@@ -214,17 +251,12 @@ export class Room extends StageSet {
         return t < 1 ? 1 - smooth(0.8, 0.97, t) : smooth(1.01, 1.1, t)
     }
 
-    //kontak: meja di kanan, tulisan di dinding kiri. layar tegak: isi gambar naik, tulisan di bawah
+    //pembuka & kontak: meja di kanan, tulisan di dinding kiri. layar tegak: meja di atas, tulisan di bawah
     override bingkai(t: number, aspect: number): [number, number, number] {
-        const k = smooth(1.78, 1.9, t)
-        if (aspect < 1) {
-            const awal = 1 - smooth(0.4, 0.8, t)
-            return t < 1 ? [-0.09 * awal, 0.11 * awal, 1 - 0.1 * awal] : [0, 0.24 * smooth(1.19, 1.28, t) - 0.05 * k, 1]
-        }
-        if (t < 1) return [0.1 * (1 - smooth(0.35, 0.82, t)), 0, 1]
-        //layar 4:3: dijauhkan sedikit supaya bingkai foto & peta tidak terpotong
-        const sempit = Math.max(0, 1.75 / aspect - 1) * smooth(1.2, 1.3, t) * (1 - k)
-        return [0.115 * k, 0.015 * k, 1 + 0.12 * k + 0.45 * sempit]
+        const awal = 1 - smooth(0.35, 0.82, t), k = smooth(1.78, 1.9, t)
+        //HP pendek: ruang di atas tulisan sempit, jadi mejanya dijauhkan sampai muat
+        if (aspect < 1) return [0, naik('hero') * awal + (naik('contact') - 0.02) * k, 1 + (clamp(0.38 / (zona.contact[3] - zona.contact[2]), 1, 1.5) - 1) * k]
+        return [0.1 * awal + 0.135 * k, 0.015 * k, 1 + 0.12 * k]
     }
 
     nyalakan() {
@@ -239,8 +271,7 @@ export class Room extends StageSet {
         o.pos.y += 0.06 * k
     }
 
-    override setSize(w: number, h: number) {
-        this.jalur(w / h)
+    override setSize() {
         this.rt?.dispose()
         this.rt = null
         this.segar = false
@@ -324,7 +355,7 @@ export class Room extends StageSet {
                 }
                 if (b === 'foto') {
                     mapPhotos(g)
-                    const f = new MeshStandardMaterial({ map: foto, roughness: 0.42, color: '#b4b4b4' })
+                    const f = new MeshStandardMaterial({ map: foto, roughness: 0.42, color: '#dcdcdc' })
                     taruh(new Mesh(g, roomMaterial(f, 'foto', { peta, fHead: GLSL_TAJAM, fEdit: (s) => s.replace('#include <map_fragment>', 'diffuseColor.rgb *= tajam(map, vMapUv);') })), false)
                 } else if (b === 'layar') {
                     const s = new Mesh(g, this.monitor())
@@ -511,8 +542,10 @@ void main() {
         look.shadows.setRGB(siang ? 0.006 : 0, siang ? 0.005 : 0.004, siang ? 0.012 : 0.018)
         look.highlights.setRGB(1, siang ? 0.985 : 0.98, siang ? 0.95 : 0.95)
         look.bloom = siang ? 0.6 : 0.7
-        look.bloomFrom = 1
-        look.vignette = 0.3
+        //di depan foto & sertifikat: kertasnya tidak berpendar, sudut gambar tidak digelapkan
+        const foto = smooth(1.2, 1.27, t) * (1 - smooth(1.78, 1.86, t))
+        look.bloomFrom = lerp(1, 5, foto)
+        look.vignette = lerp(0.3, 0.12, foto)
         look.grain = 0.016
         look.ao = 1.1
         look.aoRadius = 0.22

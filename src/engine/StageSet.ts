@@ -97,4 +97,6 @@ export abstract class StageSet {
 
     //ukuran layar berubah (piksel sebenarnya)
     setSize(_w: number, _h: number) {}
+    //jalur kamera disusun ulang untuk bentuk layar & letak tulisan yang sekarang (lihat film/zona.ts)
+    jalur(_aspect: number) {}
 }

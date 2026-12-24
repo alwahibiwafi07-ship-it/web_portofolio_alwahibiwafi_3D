@@ -47,7 +47,7 @@ export class Director {
     private off: (() => void)[] = []
     current: Cut | null = null
     t = 0 //waktu jalur kamera di set yang sedang tampil
-    gelap = [0, 0, 0] //gelap lembut di belakang tulisan: kiri, kanan, bawah (0..1)
+    gelap = [0, 0, 0, 0.5, 0.5] //gelap lembut di belakang tulisan: kiri, kanan, bawah (0..1), letak tepinya, dan lebar peralihannya
     waiting = false //set yang diminta belum siap
     //dipakai alat pemeriksa: kamera bebas & waktu beku
     override: { p: number[]; l: number[]; fov?: number; g?: [number, number, number] } | null = null
@@ -202,6 +202,12 @@ export class Director {
         this.camera.aspect = w / h
         this.dalam()
         for (const c of this.cuts) c.set.setSize(x, y)
+        this.susunJalur()
+    }
+
+    //letak tulisan atau bentuk layar berubah: semua jalur kamera dihitung ulang
+    susunJalur() {
+        for (const c of this.cuts) c.set.jalur(this.size.w / this.size.h)
     }
 
     //resolusi adegan dari jatah pikselnya
@@ -376,6 +382,7 @@ export class Director {
         cam.updateMatrixWorld()
         set.update({ t, dt: 0, time: this.time, camera: cam, still: this.still, director: this })
         applyMood(set.mood)
+        U.uPaparan.value = set.look.exposure
         set.mirror?.render(this.gl, set.scene, cam)
         this.gl.shadowMap.needsUpdate = true
         const old = this.gl.getRenderTarget()
@@ -393,6 +400,7 @@ export class Director {
         const f: Frame = { t, dt, time: this.time, camera: this.camera, still: this.still, director: this }
         set.update(f)
         applyMood(set.mood)
+        U.uPaparan.value = set.look.exposure
         //HP: pantulan dan bayangan bergantian, satu bingkai satu
         const semua = !quality.small || set !== this.terakhir, genap = this.giliran++ % 2 === 0
         this.terakhir = set

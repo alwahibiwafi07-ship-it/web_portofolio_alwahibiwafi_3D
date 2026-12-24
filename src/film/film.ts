@@ -3,6 +3,7 @@ import { reducedMotion } from '../engine/quality'
 import type { Dunia } from './dunia'
 import { journey, progressOf, type JourneyState, type SegmentId } from './journey'
 import { Scroll } from './scroll'
+import { zona, zonaKini } from './zona'
 
 //mesin 3d diunduh terpisah: layar pembuka tampil lebih dulu tanpa menunggunya
 const unduh = import('./dunia')
@@ -37,20 +38,19 @@ export function useFilm<T>(pilih: (s: FilmState) => T): T {
     )
 }
 
-//gelap lembut di belakang tulisan: kiri, kanan, bawah. mengikuti letak tulisan yang sedang tampil
-function gelapUntuk({ segment: s, local: t }: JourneyState): [number, number, number] {
-    let kuat = 0, kanan = false
-    if (s === 'hero') kuat = t < 0.86 ? 0.5 : 0
-    else if (s === 'worldAwak' || s === 'worldRoutinely') kuat = t < 0.02 || t > 0.92 ? 0 : t < 0.6 ? 0.84 : 1.2
-    else if (s === 'tunnel') kuat = t < 0.12 ? 0.75 : 0
-    else if (s === 'about') {
-        kuat = t > 0.18 && t < 0.93 ? 0.95 : 0
-        kanan = true
-    } else if (s === 'origin') kuat = t > 0.22 && t < 0.93 ? 0.8 : 0
-    else if (s === 'contact') kuat = t > 0.2 ? 0.92 : 0
-    if (window.innerWidth >= 900 && window.innerWidth > window.innerHeight) return kanan ? [0, kuat, 0] : [kuat, 0, 0]
-    //layar kecil: tulisan di bawah
-    return [0, 0, s === 'tunnel' && t < 0.9 ? 0.85 : kuat && (s === 'worldRoutinely' ? 1.35 : 1.1)]
+//gelap lembut di belakang tulisan yang sedang tampil: kiri, kanan, bawah, letak tepi, lebar peralihan.
+//saat judul, gelapnya melebar halus. saat membaca, gelapnya berhenti tepat di tepi gambar supaya gambarnya tetap terang
+const batas = { nilai: 0.45 }
+function gelapUntuk(j: JourneyState): number[] {
+    const n = zonaKini(j), lorong = j.segment === 'tunnel' && j.local < 0.9
+    const baca = n && /[12]$/.test(n)
+    if (window.innerWidth > window.innerHeight) {
+        if (n && baca) return n.startsWith('about') ? [0, 1, 0, zona[n][1] - 0.03, 0.26] : n === 'origin1' ? [1, 0, 0, zona[n][0] + 0.05, 0.085] : [1, 0, 0, zona[n][0] + 0.035, 0.34]
+        return [lorong ? (j.local < 0.12 ? 0.75 : 0) : !n ? 0 : n === 'hero' ? 0.5 : 0.86, 0, 0, 0.74, 0.74]
+    }
+    if (n) batas.nilai = 1 - zona[n][3]
+    else if (lorong) batas.nilai = j.local < 0.12 ? 0.4 : 0.26
+    return [0, 0, lorong ? 0.9 : !n ? 0 : baca || n === 'contact' ? 0.98 : 0.86, batas.nilai + 0.11, 0.18]
 }
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -142,6 +142,11 @@ class Film {
 
     lock(ya: boolean) {
         this.scroll?.lock(ya)
+    }
+
+    //letak tulisan berubah: kamera membidik ulang ke ruang yang kosong
+    susunJalur() {
+        this.dunia?.director.susunJalur()
     }
 
     //pegangan untuk alat pemeriksa gambar (hanya saat pengembangan)

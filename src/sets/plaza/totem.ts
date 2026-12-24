@@ -2,7 +2,7 @@ import { CanvasTexture, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Shad
 import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { patch } from '../../fx/patch'
-import { GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
+import { GLSL_ASLI, GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
 
 //gambar rancangan tiap layar, kotaknya pas dengan tampilan aslinya (ukuran asli 520 x 970)
 function wireframe(k: number) {
@@ -164,6 +164,7 @@ export async function createTotems(l: Loader, at: { x: number; z: number; r: num
                 fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_TAJAM}
+${GLSL_ASLI}
 uniform sampler2D tRancang; uniform sampler2D tAsli; uniform float uTarik; uniform float uNyata; uniform float uTerang;
 varying vec2 vU; varying vec3 vW; varying vec3 vN;
 void main() {
@@ -174,13 +175,7 @@ void main() {
     r = r * gores + vec3(.3, .6, 1.4) * exp(-pow((s - uTarik * 1.12) * 60., 2.)) * step(uTarik, .985) * step(.01, uTarik);
     float batas = uNyata * 1.2 - .1;
     float n = smoothstep(batas + .012, batas - .012, vU.y);
-    vec3 a = tajam(tAsli, vU);
-    a = pow(a, vec3(1.12));
-    vec3 c = mix(r, a, n) + vec3(.4, .7, 1.6) * exp(-pow((vU.y - batas) * 80., 2.)) * step(.001, uNyata) * step(uNyata, .999);
-    //titik-titik LED hanya terlihat dari dekat
-    float jarak = distance(vW, cameraPosition);
-    vec2 px = fract(vU * vec2(260., 485.)) - .5;
-    c *= mix(1., 1. - .35 * smoothstep(.3, .5, max(abs(px.x), abs(px.y))), smoothstep(7., 2.5, jarak));
+    vec3 c = mix(r * 2., asli(tajam(tAsli, vU)), n) + vec3(.8, 1.4, 3.2) * exp(-pow((vU.y - batas) * 80., 2.)) * step(.001, uNyata) * step(uNyata, .999);
     c *= uTerang;
     //kaca depan memantulkan langit
     float fr = .035 + .5 * pow(1. - max(dot(-rd, N), 0.), 5.);
@@ -197,12 +192,13 @@ void main() {
     })
     return {
         group,
-        set(tarik: number, nyata: number, terang: number) {
+        //terang tiap ponsel, 1 = warna asli tampilannya
+        set(tarik: number, nyata: number, terang: readonly number[]) {
             u.forEach((q, i) => {
                 const mulai = i * 0.14
                 q.uTarik.value = Math.min(1, Math.max(0, (tarik - mulai) / (1 - 0.28)))
                 q.uNyata.value = Math.min(1, Math.max(0, (nyata - mulai) / (1 - 0.28)))
-                q.uTerang.value = terang
+                q.uTerang.value = terang[i]
             })
         },
     }

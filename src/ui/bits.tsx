@@ -20,15 +20,17 @@ export function Tirai({ i, children }: { i: number; children: ReactNode }) {
 type PanelProps = {
     on: boolean
     className?: string
+    zona?: string //nama ruang gambar di sebelahnya (film/zona.ts)
+    tahap?: number //di HP isinya tampil bergantian: anak dengan data-tahap yang sama
     //tempat panel ini di perjalanan: keyboard yang masuk ke tautan di panel tersembunyi membawa halaman ke sini
     di: [SegmentId, number]
     children: ReactNode
 }
 
 //satu blok tulisan. selalu ada di halaman (mesin pencari & pembaca layar), yang tidak aktif cukup transparan
-export function Panel({ on, className, di, children }: PanelProps) {
+export function Panel({ on, className, zona, tahap, di, children }: PanelProps) {
     return (
-        <div className={cx('panel', className, on && 'is-on')} onFocus={on ? undefined : () => void film.go(di[0], di[1])}>
+        <div className={cx('panel', className, on && 'is-on')} data-zona={zona} data-langkah={tahap} onFocus={on ? undefined : () => void film.go(di[0], di[1])}>
             {children}
         </div>
     )

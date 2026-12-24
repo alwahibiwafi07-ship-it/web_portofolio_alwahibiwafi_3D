@@ -13,8 +13,8 @@ const STOPS: [StopId, number][] = [
     ['worldAwak', 0.07],
     ['worldRoutinely', 0.07],
     ['tunnel', 0.06],
-    ['about', 0.6],
-    ['origin', 0.6],
+    ['about', 0.45],
+    ['origin', 0.42],
     ['contact', 1],
 ]
 const BERHENTI = Object.fromEntries(STOPS) as Record<StopId, number>

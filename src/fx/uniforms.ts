@@ -12,6 +12,7 @@ export const U = {
     uFog: { value: new Vector4(0.0008, 0.01, 0.05, 0) }, //jarak, kabut rendah, penurunan per meter, tinggi dasar
     uWind: { value: new Vector3(0.8, 0.6, 1) }, //arah x, arah z, kuat
     uRes: { value: new Vector2(1, 1) }, //ukuran gambar (piksel)
+    uPaparan: { value: 1 }, //pencahayaan adegan yang sedang tampil
 }
 
 export type Mood = {
@@ -117,6 +118,16 @@ vec3 tajam(sampler2D t, vec2 p) {
 }
 `
 
+//tampilan aplikasi harus keluar dengan warna aslinya: putih tetap putih, tulisan hitam tetap hitam.
+//jadi warnanya dihitung mundur dari kurva film di Post.ts, supaya hasil akhirnya sama dengan gambar semula
+export const GLSL_ASLI = /* glsl */ `
+uniform float uPaparan;
+vec3 asli(vec3 c) {
+    vec3 y = clamp(c, 0., 1.) * .9, a = 1. - .983729 * y, b = .432951 * y - .0245786;
+    return (b + sqrt(b * b + 4. * a * (.238081 * y + .000090537))) / (2. * a * uPaparan);
+}
+`
+
 //semua nilai bersama untuk ditempel ke material
 export const shared = () => ({
     uTime: U.uTime,
@@ -128,4 +139,5 @@ export const shared = () => ({
     uFogB: U.uFogB,
     uFog: U.uFog,
     uWind: U.uWind,
+    uPaparan: U.uPaparan,
 })

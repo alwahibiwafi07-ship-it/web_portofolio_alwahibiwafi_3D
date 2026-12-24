@@ -171,7 +171,7 @@ uniform sampler2D tIn; uniform sampler2D tPendar; uniform sampler2D tRays; unifo
 uniform vec2 uKanvas; uniform vec2 uDalam; uniform float uTajam;
 uniform float uPendar; uniform float uRays; uniform float uExposure; uniform float uContrast; uniform float uSaturation;
 uniform vec3 uShadows; uniform vec3 uHighlights; uniform float uVignette; uniform float uGrain;
-uniform float uFade; uniform vec3 uFadeColor; uniform float uSeed; uniform vec3 uGelap;
+uniform float uFade; uniform vec3 uFadeColor; uniform float uSeed; uniform float uGelap[5];
 varying vec2 vUv;
 
 //cahaya sangat terang ditekan ke 0..1 selama dicampur, supaya tepinya tetap halus
@@ -241,8 +241,8 @@ void main() {
     g += uShadows * (1. - l) * (1. - l);
     g *= mix(vec3(1.), uHighlights, smoothstep(.2, 1., l));
     //gelap lembut di belakang tulisan. dikalikan (bukan ditimpa), jadi warna langit tidak menjadi keruh
-    float gl = uGelap.x * pow(smoothstep(.74, .0, uv.x), .8) + uGelap.y * pow(smoothstep(.26, 1., uv.x), .8) + uGelap.z * pow(smoothstep(.76, .06, uv.y), .9);
-    gl = min(gl, 1.);
+    vec3 ge = smoothstep(vec3(0.), vec3(1.), vec3(uGelap[3] - uv.x, uv.x - uGelap[3], uGelap[3] - uv.y) / uGelap[4]);
+    float gl = min(dot(pow(ge, vec3(.8)), vec3(uGelap[0], uGelap[1], uGelap[2])), 1.);
     g = mix(g, vec3(l) * vec3(.86, .97, 1.2), gl * .4);
     g = g * (1. - gl * .88) + vec3(.008, .018, .04) * gl;
     vec2 q = uv - .5;
@@ -259,7 +259,7 @@ void main() {
 const v = new Vector3()
 
 export class Post {
-    gelap = [0, 0, 0]
+    gelap = [0, 0, 0, 0.5, 0.5]
     private lembar: Lembar
     private adegan: WebGLRenderTarget
     private ao: (N8AOPostPass & { outputTargetInternal: WebGLRenderTarget; autoDetectTransparency: boolean }) | null = null
@@ -292,7 +292,7 @@ export class Post {
             uKanvas: u(new Vector2(1, 1)), uDalam: u(new Vector2(1, 1)), uTajam: u(quality.tajam),
             uPendar: u(0), uRays: u(0), uExposure: u(1), uContrast: u(1), uSaturation: u(1),
             uShadows: u(new Color(0, 0, 0)), uHighlights: u(new Color(1, 1, 1)), uVignette: u(0), uGrain: u(0),
-            uFade: u(0), uFadeColor: u(new Color(0, 0, 0)), uSeed: u(0), uGelap: u(new Vector3()),
+            uFade: u(0), uFadeColor: u(new Color(0, 0, 0)), uSeed: u(0), uGelap: u(this.gelap),
         })
     }
 
@@ -366,7 +366,7 @@ export class Post {
         u.uFade.value = look.fade
         u.uFadeColor.value.copy(look.fadeColor)
         u.uSeed.value = (this.frame % 97) * 7.31
-        u.uGelap.value.fromArray(this.gelap)
+        u.uGelap.value = this.gelap
         lembar.gambar(this.akhir, null)
     }
 

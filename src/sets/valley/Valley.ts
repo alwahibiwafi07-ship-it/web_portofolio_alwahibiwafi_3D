@@ -1,10 +1,10 @@
 import { Color, DirectionalLight, PMREMGenerator, Vector3, type BufferGeometry, type Mesh, type WebGLRenderer } from 'three'
 import type { Loader } from '../../engine/assets'
 import { findMesh, rng } from '../../engine/geom'
-import { lebarPandang } from '../../engine/lens'
+import { bidik, lebarPandang } from '../../engine/lens'
 import { quality } from '../../engine/quality'
 import { createLook, StageSet, type Frame } from '../../engine/StageSet'
-import { Track, type Pose } from '../../engine/Track'
+import { Track, type Key, type Pose } from '../../engine/Track'
 import { createBirds } from '../../fx/Birds'
 import { Mirror } from '../../fx/Mirror'
 import { createMist, type Puff } from '../../fx/Mist'
@@ -14,6 +14,7 @@ import { Sky } from '../../fx/Sky'
 import { createTreeMaterial, plantTrees, type Place } from '../../fx/Trees'
 import { createLake } from '../../fx/Water'
 import { WORLD_PHASES } from '../../film/journey'
+import { naik, TENGAH, zona } from '../../film/zona'
 import { createCinema } from './cinema'
 import { createGround } from './ground'
 import { createHouse } from './house'
@@ -29,33 +30,52 @@ const smooth = (a: number, b: number, x: number) => {
 const SUN = { az: -7 * DEG, el: 8 * DEG }
 const { build: B, info: I } = WORLD_PHASES
 const bt = (k: number) => B.start + (B.end - B.start) * k
+const LAYAR = { x: -15.6, y: 5.72, z: 6.4, w: 7.7, h: 4.95, hadap: -0.2 } //layar proyektor, lihat cinema.ts
 
 //dunia Awak Punyo: tepi timur Danau Singkarak saat senja, rumah makan bagonjong dibangun di tengah sawah
 export class Valley extends StageSet {
-    track = new Track([
-        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
-        { t: B.start, p: [-11.5, 3.6, 62], l: [0, 8.6, 0], fov: 35 },
-        { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-0.5, 9, 0], fov: 38 },
-        { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.4, 0], fov: 40 },
-        { t: bt(0.6), p: [4.6, 3.3, 30], l: [0, 8.8, 0], fov: 42 },
-        { t: bt(0.8), p: [19.5, 5, 26], l: [0.5, 7.8, 0], fov: 41 },
-        { t: bt(1), p: [2.2, 3.8, 21], l: [-0.2, 7, 3], fov: 44 },
-        { t: I.start + 0.09, p: [-20.5, 3.7, 23], l: [-16.8, 5.4, 0], fov: 41 },
-        { t: I.end - 0.02, p: [-22, 3.9, 24], l: [-17.8, 5.5, 0], fov: 41 },
-        { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
-    ])
-    override tegak = new Track([
-        { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
-        { t: B.start, p: [-11.5, 3.6, 62], l: [-2, 8, 0], fov: 35 },
-        { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-1, 8, 0], fov: 38 },
-        { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.6, 0], fov: 40 },
-        { t: bt(0.6), p: [4.6, 3.3, 30], l: [0, 8, 0], fov: 42 },
-        { t: bt(0.8), p: [16, 4.4, 28], l: [0.5, 7.6, 0], fov: 41 },
-        { t: bt(1), p: [2.2, 3.8, 23], l: [0.6, 7, 3], fov: 42 },
-        { t: I.start + 0.09, p: [-17.6, 4.2, 22], l: [-15.4, 5.7, 6.4], fov: 38 },
-        { t: I.end - 0.02, p: [-18.2, 4.3, 22.6], l: [-15.5, 5.7, 6.4], fov: 38 },
-        { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
-    ])
+    track!: Track
+    private sisi = 1 //1 = layar mendatar, 0 = tegak
+
+    constructor() {
+        super()
+        this.jalur(16 / 9)
+    }
+
+    //saat bagian info, kamera berhenti tepat di depan layar proyektor dan layarnya mengisi ruang di samping tulisan
+    override jalur(aspect: number) {
+        //di HP kamera lebih tinggi, supaya meja proyektor terlihat di bawah layarnya dan tidak menghalangi
+        const tegak = aspect < 1, arah = tegak ? { turun: -0.13 } : { turun: 0.09, geser: -0.05 }
+        this.sisi = tegak ? 0 : 1
+        const akhir = [
+            { t: I.start + 0.085, ...bidik(LAYAR, zona.awak1, 41, aspect, arah) },
+            { t: TENGAH - 0.015, ...bidik(LAYAR, zona.awak1, 41, aspect, { ...arah, dekat: 1.03 }) },
+            { t: TENGAH + 0.03, ...bidik(LAYAR, zona.awak2, 41, aspect, arah) },
+            { t: I.end - 0.01, ...bidik(LAYAR, zona.awak2, 41, aspect, { ...arah, dekat: 1.03 }) },
+            { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
+        ] satisfies Key[]
+        const awal: Key[] = tegak
+            ? [
+                  { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
+                  { t: B.start, p: [-11.5, 3.6, 62], l: [-2, 8, 0], fov: 35 },
+                  { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-1, 8, 0], fov: 38 },
+                  { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.6, 0], fov: 40 },
+                  { t: bt(0.6), p: [4.6, 3.3, 30], l: [0, 8, 0], fov: 42 },
+                  { t: bt(0.8), p: [16, 4.4, 28], l: [0.5, 7.6, 0], fov: 41 },
+                  { t: bt(1), p: [2.2, 3.8, 23], l: [0.6, 7, 3], fov: 42 },
+              ]
+            : [
+                  { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
+                  { t: B.start, p: [-11.5, 3.6, 62], l: [0, 8.6, 0], fov: 35 },
+                  { t: bt(0.2), p: [-13.5, 3.3, 45], l: [-0.5, 9, 0], fov: 38 },
+                  { t: bt(0.4), p: [-15, 3.3, 31], l: [0, 6.4, 0], fov: 40 },
+                  { t: bt(0.6), p: [4.6, 3.3, 30], l: [0, 8.8, 0], fov: 42 },
+                  { t: bt(0.8), p: [19.5, 5, 26], l: [0.5, 7.8, 0], fov: 41 },
+                  { t: bt(1), p: [2.2, 3.8, 21], l: [-0.2, 7, 3], fov: 44 },
+              ]
+        this.track = new Track([...awal, ...akhir])
+    }
+
     private plants: Tufts[] = []
     private sky!: Sky
     private sun!: DirectionalLight
@@ -154,13 +174,11 @@ export class Valley extends StageSet {
 
     //selama dibangun: rumah makan di kanan & tulisan di kiri. layar tegak: rumah di atas, tulisan di bawah
     override bingkai(t: number, aspect: number, pose: Pose): [number, number, number] {
-        const baca = smooth(I.start, I.start + 0.07, t), akhir = 1 - smooth(0.9, 0.96, t)
-        const k = smooth(0.02, 0.13, t) * (1 - baca)
+        const k = smooth(0.02, 0.13, t) * (1 - smooth(I.start, I.start + 0.07, t))
         //sejauh apa gambar perlu dijauhkan supaya seluruh rumah (±25 m) muat
         const lebar = 2 * Math.hypot(pose.pos.x, pose.pos.z - 4) * lebarPandang(pose.fov, aspect)
-        if (aspect < 1) return [0, 0.17 * k + 0.215 * baca * akhir, 1 + (Math.max(0.9, 25 / lebar) - 1) * k]
-        const sempit = Math.max(0, 1.75 / aspect - 1)
-        return [0.165 * k + 0.045 * baca * akhir, 0, 1 + (Math.max(1.1, 25 / 0.66 / lebar) - 1) * k + sempit * 0.5 * baca * akhir]
+        if (!this.sisi) return [0, naik('awak0') * k, 1 + (Math.max(0.9, 25 / lebar) - 1) * k]
+        return [0.165 * k, 0, 1 + (Math.max(1.1, 25 / 0.66 / lebar) - 1) * k]
     }
 
     //0 = matahari di atas pegunungan, 1 = petang: langit meredup sehingga lampu & layar proyektor menonjol
@@ -183,7 +201,11 @@ export class Valley extends StageSet {
         this.house.set(v)
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
         //proyektor diredupkan selama layarnya lewat di belakang tulisan, lalu menyala begitu kamera sampai di depannya
-        const nyala = 1 - 0.88 * smooth(4.2, 4.8, v) * (1 - smooth(I.start + 0.05, I.start + 0.085, f.t))
+        const dekat = smooth(I.start + 0.04, I.start + 0.085, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
+        const nyala = lerp(lerp(0.42, 0.06, smooth(4.2, 4.8, v) * (1 - smooth(I.end, I.end + 0.025, f.t))), 1, dekat)
+        //selama dibaca, layarnya tidak berpendar dan sudut gambarnya tidak digelapkan
+        this.look.bloomFrom = lerp(1, 8, dekat)
+        this.look.vignette = lerp(0.38, 0.1, dekat)
         const gambar = Math.min(3, Math.floor(clamp((f.t - I.start - 0.09) / (I.end - I.start - 0.09)) * 4))
         this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), gambar, nyala, f.still ? Infinity : f.dt)
         this.look.fade = smooth(0.925, 0.995, f.t)

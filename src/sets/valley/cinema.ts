@@ -3,7 +3,7 @@ import { pena } from '../../engine/draw'
 import type { Loader } from '../../engine/assets'
 import { NO_MIRROR } from '../../fx/Mirror'
 import { patch } from '../../fx/patch'
-import { GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
+import { GLSL_ASLI, GLSL_COMMON, GLSL_TAJAM, shared } from '../../fx/uniforms'
 
 //gambar rancangan layar kasir: kotak-kotaknya persis di posisi tampilan aslinya, jadi bisa "berubah" menjadi aplikasi sungguhan
 function wireframe() {
@@ -187,6 +187,7 @@ void main() {
             fragmentShader: /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_TAJAM}
+${GLSL_ASLI}
 uniform sampler2D tRancang; uniform sampler2D tA; uniform sampler2D tB;
 uniform float uTarik; uniform float uNyata; uniform float uGanti; uniform float uTerang;
 varying vec2 vU; varying vec3 vW; varying vec3 vN;
@@ -207,16 +208,14 @@ void main() {
     float gores = smoothstep(uTarik * 1.15, uTarik * 1.15 - .05, q.x * .7 + q.y * .3);
     r = mix(vec3(.004, .012, .035), r, gores) + vec3(.35, .65, 1.4) * exp(-pow((q.x * .7 + q.y * .3 - uTarik * 1.15) * 60., 2.)) * step(uTarik, .98) * step(.01, uTarik);
     float ganti = smoothstep(0., 1., clamp((uGanti * 1.3 - q.x * .3), 0., 1.));
-    vec3 a = mix(tajam(tA, q), tajam(tB, q), ganti);
+    vec3 a = asli(mix(tajam(tA, q), tajam(tB, q), ganti));
     float batas = uNyata * 1.2 - .1;
     float n = smoothstep(batas + .015, batas - .015, q.x);
-    vec3 g = mix(r, a, n) + vec3(.5, .8, 1.6) * exp(-pow((q.x - batas) * 70., 2.)) * step(.001, uNyata) * step(uNyata, .999);
-    //cahaya proyektor sedikit lebih terang di tengah
-    float pusat = 1. - .35 * dot(vU - .5, vU - .5) * 2.;
-    float kedip = .985 + .015 * sin(uTime * 31.);
-    g = pow(g, vec3(1.22)) * 1.25;
-    c = c * mix(1., .1, dalam * clamp(uTerang * 1.2, 0., 1.)) + g * dalam * uTerang * pusat * kedip * (depan ? 1. : .35);
-    gl_FragColor = vec4(applyFog(c, cameraPosition, vW), 1.);
+    vec3 g = mix(pow(r, vec3(1.22)) * 2.8, a, n) + vec3(1., 1.6, 3.2) * exp(-pow((q.x - batas) * 70., 2.)) * step(.001, uNyata) * step(uNyata, .999);
+    //di dalam gambar warna kainnya hampir hilang, jadi hitamnya tetap hitam
+    float nyala = dalam * clamp(uTerang * 3., 0., 1.);
+    c = c * mix(1., .02, nyala) + g * dalam * uTerang * (depan ? 1. : .35);
+    gl_FragColor = vec4(mix(applyFog(c, cameraPosition, vW), c, nyala * .85), 1.);
 }`,
         }),
     )
@@ -273,7 +272,7 @@ void main() {
     let kini = 0, tuju = 0, ganti = 1
     return {
         group: g,
-        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide = gambar ke berapa, nyala = terang proyektor
+        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide = gambar ke berapa, nyala = terang proyektor (1 = warna asli gambarnya)
         set(draw: number, real: number, slide: number, nyala: number, dt: number) {
             u.uTarik.value = draw
             u.uNyata.value = real
@@ -289,7 +288,7 @@ void main() {
             u.tA.value = slides[kini] as Texture
             u.tB.value = slides[tuju] as Texture
             u.uGanti.value = ganti
-            u.uTerang.value = 0.95 * Math.min(1, draw * 6) * nyala
+            u.uTerang.value = Math.min(1, draw * 6) * nyala
         },
     }
 }
