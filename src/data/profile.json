@@ -242,10 +242,10 @@
             }
         },
         "worldRoutinely": {
-            "title": "Routinely",
+            "title": "Kelarin",
             "description": "Kalender & pengingat berbasis AI",
             "period": "Okt–Des 2026",
-            "context": "Awalnya tugas bootcamp, lalu dikembangkan jadi produk",
+            "context": "Awalnya tugas bootcamp bernama Routinely, lalu dikembangkan jadi produk",
             "problem": "Jadwal harian mudah terlupa, dan mencatatnya satu per satu terasa repot.",
             "solution": "Jadwal bisa ditambah dengan bantuan AI (Gemini), sinkron ke Google Calendar, ada pengingat otomatis, login dengan akun Google, dan tema yang bisa diganti.",
             "solutionPoints": [],
@@ -265,33 +265,33 @@
                 "github": "https://github.com/alwahibiwafi07-ship-it/app_routinely"
             },
             "live": true,
-            "note": null,
+            "note": "data contoh",
             "images": [
                 {
-                    "file": "routinely-02",
+                    "file": "kelarin-02",
                     "label": "Masuk dengan Google",
-                    "alt": "Halaman masuk Routinely dengan tombol Masuk dengan Google.",
+                    "alt": "Halaman masuk Kelarin dengan tombol Masuk dengan Google.",
                     "width": 520,
                     "height": 970
                 },
                 {
-                    "file": "routinely-03",
+                    "file": "kelarin-03",
                     "label": "Tambah jadwal dengan AI",
-                    "alt": "Asisten AI Routinely mencatat \"bayar kos tanggal 1 jam 4 sore\" lalu menyimpannya ke Google Calendar.",
+                    "alt": "Asisten AI Kelarin menyusun draf jadwal Bayar kos: 1 Desember 2026, 10.00 WIB, setiap bulan (data contoh).",
                     "width": 520,
                     "height": 970
                 },
                 {
-                    "file": "routinely-04",
+                    "file": "kelarin-04",
                     "label": "Kalender",
-                    "alt": "Kalender Routinely bulan November 2026 dengan jadwal Bayar kos.",
+                    "alt": "Kalender Kelarin bulan Desember 2026 dengan jadwal Bayar kos (data contoh).",
                     "width": 520,
                     "height": 970
                 }
             ],
             "shots": {
-                "ai": { "file": "routinely-03", "label": "Tambah jadwal dengan AI" },
-                "kalender": { "file": "routinely-04", "label": "Kalender" }
+                "ai": { "file": "kelarin-03", "label": "Tambah jadwal dengan AI" },
+                "kalender": { "file": "kelarin-04", "label": "Kalender" }
             },
             "layers": {
                 "ui": {
@@ -526,7 +526,7 @@
             "stops": {
                 "hero": "Awal",
                 "worldAwak": "Awak Punyo",
-                "worldRoutinely": "Routinely",
+                "worldRoutinely": "Kelarin",
                 "tunnel": "Skill",
                 "about": "Tentang",
                 "origin": "Asal",

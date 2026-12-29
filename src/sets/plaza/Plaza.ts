@@ -54,7 +54,7 @@ const LATAR = {
 } satisfies Record<1 | 2, Omit<Key, 't'>>
 const dekatPonsel = (k: Langkah) => (k.gambar ? 1 : 0)
 
-//dunia Routinely: Jam Gadang di Bukittinggi, dari subuh sampai matahari terbit
+//dunia Kelarin (dulu bernama Routinely): Jam Gadang di Bukittinggi, dari subuh sampai matahari terbit
 export class Plaza extends StageSet {
     track!: Track
     private hp = false //layar tegak

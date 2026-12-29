@@ -1,4 +1,4 @@
-//tampilan asli kedua proyek untuk layar di dalam dunia 3d, sumbernya sama dengan situs profesional
+//tampilan asli kedua proyek untuk layar di dalam dunia 3d. awak punyo sumbernya sama dengan situs profesional
 //-k = tekstur ringan untuk HP, -hd = ukuran penuh, dipakai HP saat gambarnya dibuka selebar layar
 //pakai: node scripts/dunia/layar.mjs
 import fs from 'node:fs'
@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { AKAR, PUBLIK } from './alat.mjs'
 
-const A = path.join(AKAR, '../Website Profesional Alwahibi wafi/assets/proyek'), O = path.join(PUBLIK, 'dunia/layar')
+const A = path.join(AKAR, '../Website Profesional Alwahibi wafi/assets/proyek'), S = path.join(AKAR, 'scripts/dunia/sumber'), O = path.join(PUBLIK, 'dunia/layar')
 fs.mkdirSync(O, { recursive: true })
 const tulis = async (s, nama, quality) => console.log(nama, ((await s.webp({ quality, smartSubsample: true, effort: 6 }).toFile(path.join(O, nama + '.webp'))).size / 1024).toFixed(0) + ' KB')
 
@@ -17,9 +17,10 @@ await Promise.all([
         tulis(sharp(path.join(A, `awak-${n}.jpg`)).resize(1280, 800, { kernel: 'lanczos3' }).sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 }), `awak-${n}-k`, 82),
         tulis(sharp(path.join(A, `awak-${n}.jpg`)), `awak-${n}-hd`, 84),
     ]),
-    //routinely: aslinya hanya 520 x 970, dibesarkan pelan-pelan supaya huruf tetap tegas saat didekati
+    //kelarin: difoto dari tampilan aslinya dengan data contoh, 1560 x 2909
     ...['02', '03', '04'].flatMap((n) => [
-        tulis(sharp(path.join(A, `routinely-${n}.jpg`)).resize(1040, 1940, { kernel: 'lanczos3' }).sharpen({ sigma: 1, m1: 0.8, m2: 2 }), `routinely-${n}`, 82),
-        tulis(sharp(path.join(A, `routinely-${n}.jpg`)).resize(780, 1455, { kernel: 'lanczos3' }).sharpen({ sigma: 0.8, m1: 0.8, m2: 1.8 }), `routinely-${n}-k`, 80),
+        tulis(sharp(path.join(S, `kelarin-${n}.png`)).resize(1040, 1940, { kernel: 'lanczos3', fit: 'fill' }).sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 }), `kelarin-${n}`, 86),
+        tulis(sharp(path.join(S, `kelarin-${n}.png`)).resize(780, 1455, { kernel: 'lanczos3', fit: 'fill' }).sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 }), `kelarin-${n}-k`, 84),
+        tulis(sharp(path.join(S, `kelarin-${n}.png`)).resize(1560, 2910, { kernel: 'lanczos3', fit: 'fill' }), `kelarin-${n}-hd`, 88),
     ]),
 ])

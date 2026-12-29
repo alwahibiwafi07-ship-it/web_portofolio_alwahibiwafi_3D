@@ -10,8 +10,8 @@ const LAYAR = `${import.meta.env.BASE_URL}dunia/layar/`
 //lebar = bagian yang langsung terlihat saat dibuka (kalau kosong: setinggi layar)
 export type Foto = { src: string; samar?: string; label: string; alt: string; width: number; height: number; lebar?: number }
 
-//gambar kasir punya berkas ukuran penuh (-hd). gambar Routinely aslinya kecil, jadi memakai berkas yang sama dengan di dunia 3d
-export const alamat = (g: AppImage) => `${LAYAR}${g.file}${g.width > 1000 ? '-hd' : ''}.webp`
+//-hd = berkas ukuran penuh
+export const alamat = (g: AppImage) => `${LAYAR}${g.file}-hd.webp`
 export const fotoAplikasi = (g: AppImage): Foto => ({ ...g, src: alamat(g), samar: `${LAYAR}${g.file}-k.webp` })
 export const berkasSertifikat = (c: Certificate) => `${import.meta.env.BASE_URL}certificates/${c.file}`
 export const fotoSertifikat = (c: Certificate): Foto => ({ ...c, src: berkasSertifikat(c), label: c.title, alt: `${c.title}, ${c.issuer}`, lebar: c.width * 0.58 })

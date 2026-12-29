@@ -11,7 +11,7 @@ const unduh = import('./dunia')
 unduh.catch(() => {}) //kegagalannya ditangani di start()
 
 //satu film untuk seluruh halaman:
-//kamar malam → menembus monitor → Awak Punyo → Routinely → lorong skill → kamar saat fajar
+//kamar malam → menembus monitor → Awak Punyo → Kelarin → lorong skill → kamar saat fajar
 export type FilmState = {
     ready: boolean //adegan pertama siap ditonton
     open: boolean //layar pembuka sudah menyingkir, tulisan boleh masuk
