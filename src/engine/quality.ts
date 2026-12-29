@@ -25,10 +25,11 @@ const TIERS: Record<Tier, Quality> = {
     rendah: { tier: 'rendah', kanvas: 2.25, luas: [1.1, 0.35, 1.9], rapat: 1, tajam: 0.9, msaa: 4, shadow: 1024, mirror: 0.35, ao: false, rays: false, plants: 0.3, aniso: 4, small: true },
 }
 
+const nav = navigator as Navigator & { deviceMemory?: number }
+const paksa = new URLSearchParams(window.location.search).get('q')
+
 function detect(): Tier {
-    const q = new URLSearchParams(window.location.search).get('q')
-    if (q === 'tinggi' || q === 'sedang' || q === 'rendah') return q
-    const nav = navigator as Navigator & { deviceMemory?: number }
+    if (paksa === 'tinggi' || paksa === 'sedang' || paksa === 'rendah') return paksa
     const coarse = matchMedia('(pointer: coarse)').matches
     const narrow = Math.min(window.innerWidth, window.innerHeight) < 600
     if (coarse || narrow || (nav.deviceMemory ?? 8) <= 4) return 'rendah'
@@ -46,3 +47,13 @@ function detect(): Tier {
 }
 
 export const quality: Quality = { ...TIERS[detect()] }
+
+//HP dengan kartu grafis kuat digambar serapat piksel layarnya. sisanya tetap seperti di atas.
+//namanya baru bisa dibaca setelah kanvasnya dibuat, jadi dipanggil dari Director
+const KUAT = /apple|adreno\D*(6[4-9]\d|7[1-9]\d|8\d\d)|mali-g(7[6-8]|[67]1\d|72\d|9\d\d)|immortalis|xclipse|dxt-|nvidia|radeon/i
+
+export function kuatkan(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+    if (quality.tier !== 'rendah' || paksa || (nav.deviceMemory ?? 8) < 4) return
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    if (info && KUAT.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) Object.assign(quality, { kanvas: 3, luas: [1.5, 0.45, 2.6] } satisfies Partial<Quality>)
+}

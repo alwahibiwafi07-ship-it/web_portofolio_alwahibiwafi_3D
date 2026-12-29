@@ -1,4 +1,5 @@
 //tampilan asli kedua proyek untuk layar di dalam dunia 3d, sumbernya sama dengan situs profesional
+//-k = tekstur ringan untuk HP, -hd = ukuran penuh, dipakai HP saat gambarnya dibuka selebar layar
 //pakai: node scripts/dunia/layar.mjs
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,6 +15,7 @@ await Promise.all([
     ...['02', '04', '07', '10'].flatMap((n) => [
         tulis(sharp(path.join(A, `awak-${n}.jpg`)).resize(2048, 1280, { kernel: 'lanczos3' }).sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 }), `awak-${n}`, 86),
         tulis(sharp(path.join(A, `awak-${n}.jpg`)).resize(1280, 800, { kernel: 'lanczos3' }).sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 }), `awak-${n}-k`, 82),
+        tulis(sharp(path.join(A, `awak-${n}.jpg`)), `awak-${n}-hd`, 84),
     ]),
     //routinely: aslinya hanya 520 x 970, dibesarkan pelan-pelan supaya huruf tetap tegas saat didekati
     ...['02', '03', '04'].flatMap((n) => [

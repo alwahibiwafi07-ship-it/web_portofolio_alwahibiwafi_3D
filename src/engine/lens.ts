@@ -12,6 +12,16 @@ export type Zona = readonly [number, number, number, number]
 //bidang datar di dalam dunia: pusat, ukuran (meter), arah hadap (radian, 0 = ke +z)
 export type Bidang = { x: number; y: number; z: number; w: number; h: number; hadap?: number }
 
+//kamera tegak lurus di depan sebuah gambar, sehingga gambar itu persis menempati kotak x, y, w (px) di layar selebar W dan setinggi H
+export function hadapi({ x, y, z, w, h, hadap = 0 }: Bidang, kotak: { x: number; y: number; w: number }, W: number, H: number, fov: number) {
+    const m = w / kotak.w, d = (W * m) / 2 / lebarPandang(fov, W / H) //m = meter per px
+    const c = Math.cos(hadap), s = Math.sin(hadap)
+    const X = (W / 2 - kotak.x) * m - w / 2, Y = y + h / 2 - (H / 2 - kotak.y) * m
+    const l: [number, number, number] = [x + c * X, Y, z - s * X]
+    const p: [number, number, number] = [l[0] + s * d, Y, l[2] + c * d]
+    return { p, l, fov }
+}
+
 //kamera menghadap sebuah bidang (foto di dinding, layar proyektor), jaraknya dihitung supaya bidang itu pas di zona layar.
 //turun & geser: kamera digeser sekian bagian dari jaraknya, supaya arahnya sedikit menyerong seperti bidikan orang
 export function bidik({ x, y, z, w, h, hadap = 0 }: Bidang, [l, r, t, b]: Zona, fov: number, aspect: number, { turun = 0, geser = 0, dekat = 1 } = {}) {

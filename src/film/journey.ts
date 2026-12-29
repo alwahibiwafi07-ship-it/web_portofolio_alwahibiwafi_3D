@@ -72,6 +72,8 @@ export function phaseAt(local: number): WorldPhase {
 
 //papan skill di lorong dilewati satu per satu di antara dua waktu ini (sebelumnya: judul bagian)
 export const SIGN_PHASE: Range = { start: 0.13, end: 0.89 }
+//waktu papan ke-i tepat di depan kamera
+export const signAt = (i: number, jumlah: number) => SIGN_PHASE.start + ((SIGN_PHASE.end - SIGN_PHASE.start) * (i + 0.62)) / jumlah
 
 //5 lapisan aplikasi, urut dari bawah ke atas (urutan pembangunan)
 export const LAYERS = ['ui', 'database', 'backend', 'frontend', 'deploy'] as const

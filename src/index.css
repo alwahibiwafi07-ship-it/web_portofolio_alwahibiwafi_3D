@@ -120,6 +120,23 @@ code {
     color: var(--muted);
 }
 
+/* lvh tidak berubah saat bilah alamat HP muncul/hilang */
 .penyangga {
+    --vh: 1vh;
+    position: relative;
+    height: calc(var(--panjang) * var(--vh));
     pointer-events: none;
+}
+
+@supports (height: 1lvh) {
+    .penyangga {
+        --vh: 1lvh;
+    }
+}
+
+/* layar tegak: jatah gulirnya lebih panjang, tiap gambar dan tiap layar tulisan dapat gilirannya (film/langkah.ts) */
+@media (max-aspect-ratio: 1/1) {
+    .penyangga {
+        height: calc(var(--tegak) * var(--vh));
+    }
 }

@@ -1,10 +1,13 @@
 import { useLayoutEffect } from 'react'
+import { aturLayar, LANGKAH, langkahDi, tengah, useTegak } from '../film/langkah'
 import { layerRange, LAYERS, segmentIndex, SIGN_PHASE, useJourney, WORLD_PHASES, WORLDS, type SegmentId, type WorldId } from '../film/journey'
 import { getWorld, layerRows, profile, timeline, worldNumber, type Project } from '../data/profile'
 import { film, useFilm } from '../film/film'
 import { BACA, SAMPAI, TAHAP2, TENGAH, zona, type NamaZona } from '../film/zona'
 import { cx, Inline, Luar, Meta, Panah, Panel, Tirai, urut, useVar } from './bits'
 import Credits from './Credits'
+import Gambar, { Kaca } from './Gambar'
+import { berkasSertifikat, bukaGambar, fotoAplikasi, fotoSertifikat } from './Penampil'
 
 const { identity, ui } = profile
 const PERJALANAN = timeline()
@@ -14,12 +17,14 @@ const B = WORLD_PHASES.build
 
 const ZONA = { worldAwak: 'awak', worldRoutinely: 'routinely' } as const
 
-type Step = 'judul' | 'info1' | 'info2' | null
-function stepAt(local: number): Step {
+//yang sedang tampil: judul, layar tulisan ke-1 atau ke-2, atau (di HP) satu gambar
+type Step = 'judul' | 'tulis1' | 'tulis2' | null
+function stepAt(local: number, tegak: boolean): Step {
     if (local < 0.03 || local > INFO.end + 0.01) return null
+    if (tegak) return local < INFO.start ? 'judul' : null //selebihnya diatur langkah.ts
     if (local < INFO.start + 0.012) return 'judul'
     if (local < BACA || Math.abs(local - TENGAH - 0.004) < 0.012) return null //kamera sedang bergeser
-    return local < TENGAH ? 'info1' : 'info2'
+    return local < TENGAH ? 'tulis1' : 'tulis2'
 }
 
 const aktif = (id: SegmentId, a: number, b: number) => (s: { segment: SegmentId; local: number }) => s.segment === id && s.local >= a && s.local <= b
@@ -92,13 +97,24 @@ function Layers({ id, project }: { id: WorldId; project: Project }) {
     )
 }
 
+//layar tegak: kameranya sampai dulu, baru tulisannya masuk
+const useSampai = () => {
+    const tegak = useTegak(), dekat = useFilm((s) => s.near)
+    return dekat || !tegak
+}
+
 function World({ id }: { id: WorldId }) {
-    const p = getWorld(id)
-    const step = useJourney((s) => (s.segment === id ? stepAt(s.local) : null))
+    const p = getWorld(id), tegak = useTegak()
+    const step = useJourney((s) => (s.segment === id ? (langkahDi(s)?.id ?? stepAt(s.local, tegak)) : null))
+    const dekat = useSampai(), diam = useFilm((s) => s.still)
+    const muat = useJourney((s) => segmentIndex(s.segment) >= segmentIndex(id) - 1)
+    const langkah = tegak ? LANGKAH[id] : [], kini = langkah.findIndex((k) => k.id === step)
     const judul = `judul-${id}`
+    const gambar = (dari: number, sampai: number) => langkah.slice(dari, sampai).map((k) => k.gambar && <Gambar key={k.id} id={id} langkah={k} on={step === k.id && diam} muat={muat} />)
+    const batas = langkah.findIndex((k) => k.tulis === 1)
     return (
         <section className="bagian" aria-labelledby={judul}>
-            <Panel on={step === 'judul'} className="di-kiri dunia" zona={`${ZONA[id]}0`} di={[id, 0.3]}>
+            <Panel on={step === 'judul' && dekat} className="di-kiri dunia" zona={`${ZONA[id]}0`} di={[id, 0.3]}>
                 <p className="nomor" style={urut(0)}>
                     {ui.world.count} {worldNumber(id)} {ui.world.of} {WORLDS.length}
                 </p>
@@ -116,7 +132,9 @@ function World({ id }: { id: WorldId }) {
                 <Layers id={id} project={p} />
             </Panel>
 
-            <Panel on={step === 'info1'} className="di-kiri baca" zona={`${ZONA[id]}1`} di={[id, SAMPAI + 0.025]}>
+            {gambar(0, batas)}
+
+            <Panel on={step === 'tulis1' && dekat} className="di-kiri baca" zona={`${ZONA[id]}1`} di={[id, tegak ? tengah(id, 'tulis1') : SAMPAI + 0.025]}>
                 <p className="judul kecil" aria-hidden="true">
                     {p.title}
                 </p>
@@ -139,7 +157,9 @@ function World({ id }: { id: WorldId }) {
                 )}
             </Panel>
 
-            <Panel on={step === 'info2'} className="di-kiri baca" zona={`${ZONA[id]}2`} di={[id, TENGAH + 0.06]}>
+            {gambar(batas, langkah.length)}
+
+            <Panel on={step === 'tulis2' && dekat} className="di-kiri baca" zona={`${ZONA[id]}2`} di={[id, tegak ? tengah(id, 'tulis2') : TENGAH + 0.06]}>
                 <p className="judul kecil" aria-hidden="true">
                     {p.title}
                 </p>
@@ -169,6 +189,20 @@ function World({ id }: { id: WorldId }) {
                     <span className={cx('status', p.live && 'is-hidup')}>{p.live ? ui.world.live : ui.world.notLive}</span>
                 </div>
             </Panel>
+
+            {tegak ? (
+                <ol className={cx('langkah', kini >= 0 && 'is-on')} aria-hidden="true">
+                    {langkah.map((k, i) => (
+                        <li key={k.id} className={cx(i <= kini && 'is-lewat')} />
+                    ))}
+                </ol>
+            ) : (
+                //HP rebah: gambarnya kecil karena berdampingan dengan tulisan, jadi bisa dibuka penuh. di laptop tombol ini tidak tampil
+                <button type="button" className={cx('perbesar', (step === 'tulis1' || step === 'tulis2') && 'is-on')} onClick={() => bukaGambar(p.images.map(fotoAplikasi), step === 'tulis2' ? p.images.length - 1 : 0)}>
+                    <Kaca />
+                    {ui.viewer.enlarge} {ui.viewer.image}
+                </button>
+            )}
         </section>
     )
 }
@@ -181,11 +215,11 @@ const papanAt = (t: number) => {
 }
 
 function Skills() {
-    const judul = useJourney(aktif('tunnel', 0.02, 0.12))
+    const judul = useJourney(aktif('tunnel', 0.02, 0.12)), sampai = useSampai()
     const kini = useJourney((s) => (s.segment === 'tunnel' ? papanAt(s.local) : -1))
     return (
         <section className="bagian" aria-labelledby="judul-skill">
-            <Panel on={judul} className="di-kiri" di={['tunnel', 0.06]}>
+            <Panel on={judul && sampai} className="di-kiri" di={['tunnel', 0.06]}>
                 <h2 id="judul-skill" className="judul besar">
                     <Tirai i={0}>Skill &</Tirai> <Tirai i={1}>tech stack</Tirai>
                 </h2>
@@ -199,7 +233,7 @@ function Skills() {
             {/* papan di lorong terlalu kecil untuk layar HP, jadi isinya ditulis juga di sini */}
             <dl className="papan">
                 {profile.skills.groups.map((g, i) => (
-                    <div key={g.id} className={cx(i === kini && 'is-on')}>
+                    <div key={g.id} className={cx(i === kini && sampai && 'is-on')}>
                         <dt>{g.label}</dt>
                         <dd>{g.items.join(', ')}</dd>
                     </div>
@@ -210,9 +244,11 @@ function Skills() {
 }
 
 function About() {
-    const on = useJourney(aktif('about', 0.2, 0.92))
+    const tegak = useTegak(), sampai = useSampai()
+    const on = useJourney(aktif('about', 0.2, 0.92)) && sampai
     const tahap = useJourney((s) => (s.segment === 'about' && s.local >= TAHAP2.about ? 2 : 1))
     const kursus = profile.education.filter((e) => e.kind !== 'sekolah')
+    const sertifikat = (i = 0) => bukaGambar(profile.certificates.map(fotoSertifikat), i)
     return (
         <section className="bagian" aria-labelledby="judul-tentang">
             <Panel on={on} className="di-kanan" zona="about1 about2" tahap={tahap} di={['about', 0.45]}>
@@ -244,20 +280,30 @@ function About() {
                             <Meta items={[e.org, e.period]} />
                         </div>
                     ))}
-                    {profile.certificates.map((c) => (
-                        <Luar key={c.file} className="tautan" href={`${import.meta.env.BASE_URL}certificates/${c.file}`}>
-                            {c.title}
-                            <Panah />
-                        </Luar>
-                    ))}
+                    {profile.certificates.map((c, i) =>
+                        tegak ? (
+                            <button key={c.file} type="button" className="tautan" onClick={() => sertifikat(i)}>
+                                {c.title}
+                                <Kaca />
+                            </button>
+                        ) : (
+                            <Luar key={c.file} className="tautan" href={berkasSertifikat(c)}>
+                                {c.title}
+                                <Panah />
+                            </Luar>
+                        ),
+                    )}
                 </div>
+                {/* HP: sertifikat yang tergantung di dindingnya juga bisa diketuk */}
+                {tegak && <button type="button" className="ketuk" data-tahap="2" tabIndex={-1} aria-hidden="true" onClick={() => sertifikat()} />}
             </Panel>
         </section>
     )
 }
 
 function Origin() {
-    const on = useJourney(aktif('origin', 0.24, 0.92))
+    const sampai = useSampai()
+    const on = useJourney(aktif('origin', 0.24, 0.92)) && sampai
     const tahap = useJourney((s) => (s.segment === 'origin' && s.local >= TAHAP2.origin ? 2 : 1))
     const kata = profile.origin.title.split(' ke ')
     return (
@@ -286,7 +332,8 @@ function Origin() {
 }
 
 function Contact() {
-    const on = useJourney(aktif('contact', 0.35, 1))
+    const sampai = useSampai()
+    const on = useJourney(aktif('contact', 0.35, 1)) && sampai
     const [a, b] = ui.contact.title.split(' ')
     return (
         <section className="bagian" aria-labelledby="judul-kontak">
@@ -320,7 +367,9 @@ function Contact() {
 function ukur() {
     const W = window.innerWidth, H = document.querySelector('.panggung')?.clientHeight || window.innerHeight
     const tegak = W <= window.innerHeight, menu = (document.querySelector<HTMLElement>('.kepala')?.offsetHeight ?? 60) - 6
-    let berubah = false
+    //34 px teratas dari keterangan gambar hanya gelap lembutnya
+    const bawah = (document.querySelector('.tulisan')?.clientHeight ?? H) - (document.querySelector<HTMLElement>('.keterangan')?.offsetHeight ?? 110) + 26
+    let berubah = aturLayar({ lebar: W, tinggi: H, atas: menu + 2, bawah })
     for (const el of document.querySelectorAll<HTMLElement>('[data-zona]')) {
         const nama = el.dataset.zona!.split(' ') as NamaZona[], semula = el.dataset.langkah
         nama.forEach((n, i) => {
@@ -339,8 +388,9 @@ function ukur() {
 
 //tulisan di atas film. posisinya tetap di layar, halaman digulir lewat penyangga di App
 export default function Captions() {
+    const tegak = useTegak()
+    useLayoutEffect(ukur, [tegak])
     useLayoutEffect(() => {
-        ukur()
         window.addEventListener('resize', ukur)
         document.fonts.addEventListener('loadingdone', ukur)
         return () => {

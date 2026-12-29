@@ -125,12 +125,16 @@ const bulatan = (w: number, h: number, r: number) => {
 }
 
 export const PHONE = { w: 1.5, h: 2.8 }
+const MUKA = 0.02 //letak kacanya, sedikit di depan badannya
+
+//letak layar satu ponsel, untuk dibidik kamera dari depan
+export const layarPonsel = ({ x, z, r }: { x: number; z: number; r: number }) => ({ x: x + Math.sin(r) * MUKA, y: 0.36 + PHONE.h / 2, z: z + Math.cos(r) * MUKA, ...PHONE, hadap: r })
 
 //papan LED setinggi orang berbentuk ponsel: rancangan bercahaya, lalu menjadi layar Routinely yang asli
 export async function createTotems(l: Loader, at: { x: number; z: number; r: number }[]) {
     const group = new Group()
     const { w: W, h: H } = PHONE
-    const asli = await Promise.all(['02', '03', '04'].map((n) => l.tex(`layar/routinely-${n}.webp`, { repeat: false })))
+    const asli = await Promise.all(['02', '03', '04'].map((n) => l.tex(`layar/routinely-${n}.webp`, { repeat: false, utuh: n !== '02' })))
     const badan = new ExtrudeGeometry(bulatan(W + 0.13, H + 0.13, 0.2), { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4, curveSegments: 12 })
     const logam = patch(new MeshStandardMaterial({ color: '#1b1f27', roughness: 0.28, metalness: 0.85 }), { key: 'badan-ponsel' })
     const layarG = new ShapeGeometry(bulatan(W, H, 0.15), 12)
@@ -186,7 +190,7 @@ void main() {
 }`,
             }),
         )
-        s.position.set(0, y, 0.02)
+        s.position.set(0, y, MUKA)
         for (const m of [b, a]) m.castShadow = m.receiveShadow = true
         g.add(b, a, s)
         if (!i) pertama.push(b, s)
@@ -194,8 +198,11 @@ void main() {
     })
     return {
         group,
-        //terang tiap ponsel (1 = warna asli tampilannya), turun 0..1: ponsel pertama masuk ke alasnya
-        set(tarik: number, nyata: number, terang: readonly number[], turun: number) {
+        //terang tiap ponsel (1 = warna asli tampilannya), turun 0..1: ponsel pertama masuk ke alasnya.
+        //satu = HP tegak: hanya ponsel tengah yang berdiri, isinya gambar ke berapa
+        set(tarik: number, nyata: number, terang: readonly number[], turun: number, satu: number | null) {
+            group.children.forEach((g, i) => (g.visible = satu === null || i === 1))
+            u[1].tAsli.value = asli[satu ?? 1] as Texture
             for (const m of pertama) m.position.y = 0.36 + H / 2 - turun * (H + 0.6)
             u.forEach((q, i) => {
                 const mulai = i * 0.14

@@ -1,5 +1,6 @@
 import type { Zona } from '../engine/lens'
 import { WORLD_PHASES, type JourneyState } from './journey'
+import { langkahDi, tegak } from './langkah'
 
 //ruang kosong untuk gambar di samping (atau di atas) tiap blok tulisan.
 //ui mengukur letak tulisannya lalu mencatat di sini, kamera tiap adegan membidik supaya isinya pas di ruang itu.
@@ -13,7 +14,8 @@ for (const n of ['about1', 'about2'] as const) zona[n] = [0.04, 0.54, 0.1, 0.92]
 //tinggi tengah ruang gambar, dihitung dari tengah layar (0.1 = 10% layar di atas tengah)
 export const naik = (n: NamaZona) => 0.5 - (zona[n][2] + zona[n][3]) / 2
 
-//bagian info dibagi dua layar baca: masalah + solusi, lalu hasil + teknologi + tautan
+//bagian info dibagi dua layar baca: masalah + solusi, lalu hasil + teknologi + tautan.
+//waktu di bawah ini untuk layar mendatar, layar tegak memakai langkah.ts
 const INFO = WORLD_PHASES.info
 export const TENGAH = INFO.start + (INFO.end - INFO.start) * 0.55
 //kamera sampai di gambarnya dulu (SAMPAI), tulisannya menyusul (BACA). kalau terbalik, gambarnya lewat di belakang tulisan
@@ -28,6 +30,10 @@ export function zonaKini({ segment: s, local: t }: JourneyState): NamaZona | nul
     if (s === 'worldAwak' || s === 'worldRoutinely') {
         const n = s === 'worldAwak' ? 'awak' : 'routinely'
         if (t < 0.03 || t > INFO.end + 0.01) return null
+        if (tegak() && t >= INFO.start) {
+            const k = langkahDi({ segment: s, local: t })
+            return k?.tulis ? `${n}${k.tulis}` : null
+        }
         return `${n}${t < INFO.start + 0.012 ? 0 : t < TENGAH ? 1 : 2}`
     }
     if (s === 'about') return t > 0.2 && t < 0.92 ? (t < TAHAP2.about ? 'about1' : 'about2') : null

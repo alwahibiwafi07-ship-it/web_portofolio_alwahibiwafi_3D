@@ -24,7 +24,7 @@ const bitmap = new ImageBitmapLoader().setOptions({ imageOrientation: 'none', pr
 const hdr = new HDRLoader()
 
 export type Progress = { done: number; total: number }
-export type TexOptions = { srgb?: boolean; repeat?: boolean; mip?: boolean; aniso?: number }
+export type TexOptions = { srgb?: boolean; repeat?: boolean; mip?: boolean; aniso?: number; utuh?: boolean }
 
 export class Loader implements Progress {
     done = 0
@@ -46,10 +46,10 @@ export class Loader implements Progress {
         return this.track(gltf.loadAsync(BASE + (ringan && quality.small ? file.replace('.glb', '-k.glb') : file)).then((g) => g.scene))
     }
 
-    //srgb = warna, false = data (normal, kekasaran, topeng). di HP dipakai berkas kecil -k.webp
+    //srgb = warna, false = data (normal, kekasaran, topeng). di HP dipakai berkas kecil -k.webp, kecuali yang harus utuh
     tex(file: string, o: TexOptions = {}): Promise<Texture> {
         const { srgb = true, repeat = true, mip = true } = o
-        const small = quality.small ? file.replace(/(\.\w+)$/, '-k$1') : file
+        const small = quality.small && !o.utuh ? file.replace(/(\.\w+)$/, '-k$1') : file
         return this.track(
             bitmap
                 .loadAsync(BASE + small)

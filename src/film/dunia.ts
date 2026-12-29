@@ -8,9 +8,11 @@ import { Tunnel } from '../sets/tunnel/Tunnel'
 import { Valley } from '../sets/valley/Valley'
 import { labelAnchors } from './anchors'
 import { journey, LAYERS, layerRange, segmentRange, WORLD_PHASES } from './journey'
+import { diKamar, diLorong, langkahDi, tempatKamera, type Langkah } from './langkah'
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const v = new Vector3()
+const LUNCUR = { gambar: 7.4, jauh: 6, kamar: 5 } //kamar = juga lorong skill. di HP, kamera berpindah ke langkah berikutnya dalam ±0,8 detik (sesama gambar) sampai ±1,2 detik
 
 //bagian berat dari film: mesin 3d dan keempat adegannya.
 //film.ts mengunduhnya terpisah, supaya layar pembuka bisa tampil lebih dulu
@@ -20,7 +22,16 @@ export class Dunia {
 
     constructor(canvas: HTMLCanvasElement) {
         const { room, valley, plaza, tunnel } = this.sets
-        this.director = new Director(canvas, () => journey.get().progress)
+        this.director = new Director(canvas, () => tempatKamera(journey.get().progress))
+        let lalu: Langkah | null = null, laju = 0
+        this.director.pegas = () => {
+            const s = journey.get(), k = langkahDi(s)
+            if (k && k !== lalu) laju = k.gambar && lalu?.gambar ? LUNCUR.gambar : LUNCUR.jauh
+            lalu = k
+            return k ? laju : diKamar(s) || diLorong(s) ? LUNCUR.kamar : 0
+        }
+        //HP: gambar aslinya menutupi hampir seluruh layar, jadi kartu grafisnya boleh istirahat
+        this.director.hemat = () => !!langkahDi(journey.get())?.gambar
         room.world = valley
         const r = segmentRange
         const cuts: Cut[] = [

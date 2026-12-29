@@ -91,7 +91,10 @@ function wireframe() {
 }
 
 const W = 7.4, H = (W * 900) / 1440
+const PINGGIR = 1.045 //pinggiran kain putih di luar gambar
 export const SCREEN = { pos: new Vector3(-15.6, 5.75, 6.4), rot: -0.2, w: W, h: H }
+//letak gambarnya saja, tanpa pinggiran kain
+export const GAMBAR = { ...SCREEN.pos, w: W / PINGGIR, h: H / PINGGIR, hadap: SCREEN.rot }
 
 //kerucut cahaya dari lensa proyektor ke layar
 function sorotan(P: Vector3) {
@@ -128,7 +131,8 @@ export async function createCinema(l: Loader) {
     const [kc, kn, ...slides] = await Promise.all([
         l.tex('tex/kayu-c.avif'),
         l.tex('tex/kayu-n.avif', { srgb: false }),
-        ...['02', '04', '07', '10'].map((n) => l.tex(`layar/awak-${n}.webp`, { repeat: false })),
+        //HP mendatangi tiga gambar pertama dari dekat, jadi teksturnya tidak dikecilkan
+        ...['02', '04', '07', '10'].map((n) => l.tex(`layar/awak-${n}.webp`, { repeat: false, utuh: n !== '10' })),
     ])
 
     //tiang bambu/kayu, palang, dan tali
@@ -159,6 +163,7 @@ export async function createCinema(l: Loader) {
         uNyata: { value: 0 }, //rancangan berubah jadi tampilan asli 0..1
         uGanti: { value: 0 }, //perpindahan gambar A ke B
         uTerang: { value: 1 },
+        uKibar: { value: 1 }, //kain bergelombang ditiup angin
     }
     const kain = new Mesh(
         new PlaneGeometry(W, H, 36, 22),
@@ -167,11 +172,12 @@ export async function createCinema(l: Loader) {
             side: DoubleSide,
             vertexShader: /* glsl */ `
 ${GLSL_COMMON}
+uniform float uKibar;
 varying vec2 vU; varying vec3 vW; varying vec3 vN; varying float vL;
 float lekuk(vec2 p) {
     float t = uTime * .9;
     float tepi = smoothstep(0., .12, p.x) * smoothstep(1., .88, p.x);
-    return (sin(p.x * 9. + t) * .5 + sin(p.y * 6. - t * .7 + p.x * 4.) * .5 + sin(p.x * 23. - t * 1.7) * .16) * .035 * tepi * uWind.z * 1.6;
+    return (sin(p.x * 9. + t) * .5 + sin(p.y * 6. - t * .7 + p.x * 4.) * .5 + sin(p.x * 23. - t * 1.7) * .16) * .035 * tepi * uWind.z * 1.6 * uKibar;
 }
 void main() {
     vU = vec2(uv.x, 1. - uv.y);
@@ -192,7 +198,7 @@ uniform sampler2D tRancang; uniform sampler2D tA; uniform sampler2D tB;
 uniform float uTarik; uniform float uNyata; uniform float uGanti; uniform float uTerang;
 varying vec2 vU; varying vec3 vW; varying vec3 vN;
 void main() {
-    vec2 q = (vU - .5) * 1.045 + .5; //pinggiran kain putih di luar gambar
+    vec2 q = (vU - .5) * ${PINGGIR} + .5;
     vec3 rd = normalize(vW - cameraPosition);
     vec3 N = normalize(vN);
     bool depan = gl_FrontFacing;
@@ -272,8 +278,10 @@ void main() {
     let kini = 0, tuju = 0, ganti = 1
     return {
         group: g,
-        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide = gambar ke berapa, nyala = terang proyektor (1 = warna asli gambarnya)
-        set(draw: number, real: number, slide: number, nyala: number, dt: number) {
+        //draw 0..1 rancangan ditarik, real 0..1 menjadi tampilan asli, slide = gambar ke berapa, nyala = terang proyektor (1 = warna asli gambarnya),
+        //tenang 0..1 = kainnya ditarik rata
+        set(draw: number, real: number, slide: number, nyala: number, dt: number, tenang = 0) {
+            u.uKibar.value = 1 - tenang
             u.uTarik.value = draw
             u.uNyata.value = real
             //pergantian gambar berjalan sendiri (0,6 detik), jadi tidak berhenti di tengah saat gulir berhenti

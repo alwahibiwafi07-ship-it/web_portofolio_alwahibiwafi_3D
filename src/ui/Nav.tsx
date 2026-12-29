@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { profile, type StopId } from '../data/profile'
 import { film, useFilm } from '../film/film'
 import { segmentIndex, useJourney, type SegmentId } from '../film/journey'
+import { langkahDi } from '../film/langkah'
 import { cx, Luar } from './bits'
 import { Logo } from './Logo'
 
@@ -34,7 +35,8 @@ export default function Nav() {
     const siap = useFilm((s) => s.open)
     const kini = useJourney((s) => titik(s.segment))
     const awal = useJourney((s) => s.segment === 'hero' && s.local < 0.86)
-    const lewat = useJourney((s) => segmentIndex(s.segment) <= segmentIndex('tunnel'))
+    const gambar = useJourney((s) => !!langkahDi(s)?.gambar) //HP: satu gambar sedang memenuhi layar
+    const lewat = useJourney((s) => segmentIndex(s.segment) <= segmentIndex('tunnel')) && !gambar
     const menu = useRef<HTMLDialogElement>(null)
     const buka = () => {
         menu.current?.showModal()
@@ -42,13 +44,14 @@ export default function Nav() {
     }
     const pilih = (id: StopId) => {
         menu.current?.close()
+        film.lock(false) //dibuka sekarang juga: kalau menunggu menunya selesai menutup, gulirannya ikut dibatalkan
         pergi(id)
     }
     const cocok = (id: StopId) => kini === id || (id === 'worldAwak' && kini === 'worldRoutinely')
 
     return (
         <>
-            <header className={cx('kepala', siap && 'is-on')}>
+            <header className={cx('kepala', siap && 'is-on', gambar && 'is-gambar')}>
                 <button type="button" className={cx('merek', !awal && 'is-nama')} onClick={() => pergi('hero')} aria-label={`${profile.identity.name}, ${nav.home}`}>
                     <Logo />
                     <span aria-hidden="true">{profile.identity.name}</span>

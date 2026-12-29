@@ -181,6 +181,43 @@
                 "github": "https://github.com/alwahibiwafi07-ship-it/restoran_rumah_makan_padang"
             },
             "live": true,
+            "note": "data contoh",
+            "images": [
+                {
+                    "file": "awak-02",
+                    "label": "Kasir: catat pesanan",
+                    "alt": "Layar kasir Awak Punyo: menu per kategori dan pesanan makan di tempat dengan PB1 10 persen (data contoh).",
+                    "width": 1440,
+                    "height": 900
+                },
+                {
+                    "file": "awak-04",
+                    "label": "QRIS Midtrans",
+                    "alt": "Pembayaran QRIS Midtrans: kode QR, total tagihan, dan status menunggu pembayaran (data contoh).",
+                    "width": 1440,
+                    "height": 900
+                },
+                {
+                    "file": "awak-07",
+                    "label": "Dashboard pemilik",
+                    "alt": "Dashboard pemilik: omzet hari ini, menu yang perlu perhatian, menu terlaris, dan transaksi terbaru (data contoh).",
+                    "width": 1440,
+                    "height": 900
+                },
+                {
+                    "file": "awak-10",
+                    "label": "Semua transaksi",
+                    "alt": "Riwayat semua transaksi dengan filter tanggal, kasir, metode, dan status (data contoh).",
+                    "width": 1440,
+                    "height": 900
+                }
+            ],
+            "shots": {
+                "menu": { "file": "awak-02", "label": "Kasir: pilih menu" },
+                "pesanan": { "file": "awak-02", "label": "Kasir: pesanan dan total" },
+                "qris": { "file": "awak-04", "label": "QRIS Midtrans" },
+                "dashboard": { "file": "awak-07", "label": "Dashboard pemilik" }
+            },
             "layers": {
                 "ui": {
                     "text": "Layar kasir + dashboard pemilik",
@@ -228,6 +265,34 @@
                 "github": "https://github.com/alwahibiwafi07-ship-it/app_routinely"
             },
             "live": true,
+            "note": null,
+            "images": [
+                {
+                    "file": "routinely-02",
+                    "label": "Masuk dengan Google",
+                    "alt": "Halaman masuk Routinely dengan tombol Masuk dengan Google.",
+                    "width": 520,
+                    "height": 970
+                },
+                {
+                    "file": "routinely-03",
+                    "label": "Tambah jadwal dengan AI",
+                    "alt": "Asisten AI Routinely mencatat \"bayar kos tanggal 1 jam 4 sore\" lalu menyimpannya ke Google Calendar.",
+                    "width": 520,
+                    "height": 970
+                },
+                {
+                    "file": "routinely-04",
+                    "label": "Kalender",
+                    "alt": "Kalender Routinely bulan November 2026 dengan jadwal Bayar kos.",
+                    "width": 520,
+                    "height": 970
+                }
+            ],
+            "shots": {
+                "ai": { "file": "routinely-03", "label": "Tambah jadwal dengan AI" },
+                "kalender": { "file": "routinely-04", "label": "Kalender" }
+            },
             "layers": {
                 "ui": {
                     "text": "Layar kalender, tambah jadwal pakai AI, paket langganan",
@@ -314,7 +379,9 @@
         {
             "title": "Sertifikat Kelulusan Bootcamp Fullstack Developer",
             "issuer": "Dumbways Indonesia · Batch 69",
-            "file": "sertifikat-bootcamp-dumbways.jpg"
+            "file": "sertifikat-bootcamp-dumbways.jpg",
+            "width": 1380,
+            "height": 980
         }
     ],
     "origin": {
@@ -469,6 +536,14 @@
             "close": "Tutup menu",
             "projects": "Proyek",
             "skip": "Lewati perjalanan"
+        },
+        "viewer": {
+            "enlarge": "Perbesar",
+            "image": "gambar",
+            "close": "Tutup gambar",
+            "prev": "Gambar sebelumnya",
+            "next": "Gambar berikutnya",
+            "hint": "Cubit untuk memperbesar, geser untuk melihat bagian lain."
         },
         "newTab": "(membuka tab baru)"
     }

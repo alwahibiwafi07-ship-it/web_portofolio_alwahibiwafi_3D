@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Points, ShaderMaterial, SphereGeometry, type IUniform, type WebGLRenderer } from 'three'
 import { profile as data } from '../../data/profile'
-import { SIGN_PHASE } from '../../film/journey'
+import { signAt, SIGN_PHASE } from '../../film/journey'
 import type { Loader } from '../../engine/assets'
 import { rng } from '../../engine/geom'
 import { quality } from '../../engine/quality'
@@ -383,7 +383,7 @@ function keys(tegak: boolean): Key[] {
     k.push({ t: 0, p: pos(-0.2, 0, 1.55), l: pos(9.5, 0, 1.75), fov: 50 })
     k.push({ t: T0 - 0.015, p: pos(2.2, 0, 1.58), l: pos(11.8, 0, 1.75), fov: 50 })
     for (let i = 0; i < NG; i++) {
-        const { s, p } = SIGNS[i], q = kiri(i), t = T0 + ((T1 - T0) * (i + 0.62)) / NG
+        const { s, p } = SIGNS[i], q = kiri(i), t = signAt(i, NG)
         const a = axis(s + 5)
         //layar tegak: papan tepat di tengah, sedikit lebih jauh supaya muat
         if (tegak) k.push({ t, p: pos(s - 4.9, -q * 0.7, 1.62), l: [p.x, 1.9, p.z], fov: 48 })

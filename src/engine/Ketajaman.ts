@@ -1,7 +1,6 @@
 import type { Jam } from './Jam'
 import { quality } from './quality'
 
-const [AWAL, MIN, MAKS] = quality.luas
 const JEDA = 0.22 //detik diam sebelum gambarnya dijernihkan
 const jepit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 
@@ -11,11 +10,13 @@ export class Ketajaman {
     //ukuran boleh berubah kapan saja tanpa tersendat: kanvas adegan dipesan sekali, hanya sebagiannya yang dipakai
     readonly luwes = !quality.ao
     kanvas = 1 //juta piksel layar
-    private gerak = AWAL
+    private min = quality.luas[1]
+    private maks = quality.luas[2]
+    private gerak = quality.luas[0]
     private jernih = 0
     private tenang = 0
     private biaya = 0 //milidetik kartu grafis per juta piksel
-    private batas = MAKS
+    private batas = this.maks
     private d: number[] = []
     private g: number[] = []
     private jeda = 0
@@ -33,7 +34,7 @@ export class Ketajaman {
     }
 
     get paling() {
-        return Math.min(MAKS, this.kanvas * quality.rapat ** 2)
+        return Math.min(this.maks, this.kanvas * quality.rapat ** 2)
     }
 
     //dipanggil sebelum menggambar. true = ukurannya berubah
@@ -68,7 +69,7 @@ export class Ketajaman {
         if (this.g.length < 10) return
         this.biaya = this.g.sort((a, b) => a - b)[5]
         this.g.length = 0
-        const cukup = jepit(12.5 / this.biaya, MIN, this.paling), g = this.gerak
+        const cukup = jepit(12.5 / this.biaya, this.min, this.paling), g = this.gerak
         if (this.diam) {
             this.gerak = cukup
             if (this.biaya * this.jernih > 38) this.jernih = 30 / this.biaya
@@ -102,11 +103,11 @@ export class Ketajaman {
                 return
             }
         }
-        if (berat && this.gerak > MIN) {
+        if (berat && this.gerak > this.min) {
             //keterlambatan yang bukan karena kartu grafis tidak akan tertolong oleh gambar yang lebih kecil
             if (kartu && kartu < 9) return
             this.batas = this.gerak * 0.95
-            this.coba(rata, Math.max(MIN, this.gerak * jepit(kartu ? 12.5 / kartu : 0.0165 / rata, 0.4, 0.8)))
+            this.coba(rata, Math.max(this.min, this.gerak * jepit(kartu ? 12.5 / kartu : 0.0165 / rata, 0.4, 0.8)))
         } else if (!sibuk && !berat && this.gerak < this.batas * 0.92) {
             if (kartu ? kartu < 8 : !this.jam.ada && rata < 0.0175 && ++this.lancar === 3) this.coba(rata, Math.min(this.batas, this.gerak * (kartu ? Math.min(1.5, 10 / kartu) : 1.6)))
         }

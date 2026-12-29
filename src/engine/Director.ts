@@ -6,7 +6,7 @@ import { Jam } from './Jam'
 import { Ketajaman } from './Ketajaman'
 import { lens } from './lens'
 import { reducedMotion } from './gerak'
-import { quality } from './quality'
+import { kuatkan, quality } from './quality'
 import type { Frame, StageSet } from './StageSet'
 import { cicil, susun } from './susun'
 import { createPose } from './Track'
@@ -30,7 +30,7 @@ export class Director {
     private raf = 0
     private last = 0
     private time = 12
-    private shown = 0 //progres yang sedang diperlihatkan (diperhalus)
+    private laju = 0 //kecepatannya per detik
     private mouse = { tx: 0, ty: 0, x: 0, y: 0 }
     private still = reducedMotion()
     //adegan digambar di resolusi sendiri, lepas dari ukuran kanvas
@@ -39,6 +39,8 @@ export class Director {
     private kanvas = { x: 1, y: 1 }
     private jam: Jam
     private giliran = 0
+    private lewat = 0 //bingkai ke berapa yang dilewati karena sedang hemat, dan lamanya
+    private terlewat = 0
     private terakhir: StageSet | null = null
     private busy = 0 //sedang menyiapkan adegan lain di latar
     private kecil = new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: quality.msaa })
@@ -49,6 +51,12 @@ export class Director {
     t = 0 //waktu jalur kamera di set yang sedang tampil
     gelap = [0, 0, 0, 0.5, 0.5] //gelap lembut di belakang tulisan: kiri, kanan, bawah (0..1), letak tepinya, dan lebar peralihannya
     waiting = false //set yang diminta belum siap
+    shown = 0 //progres yang sedang diperlihatkan (diperhalus)
+    jauh = 0 //jarak yang masih harus ditempuh kamera ke tujuannya
+    //di atas 0: kamera meluncur sendiri ke tempat berhenti berikutnya, makin besar makin cepat
+    pegas: () => number = () => 0
+    jeda = false //layarnya sedang tertutup penuh, tidak perlu digambar
+    hemat: () => boolean = () => false //layarnya hampir tertutup: selama kameranya diam cukup digambar 15 kali per detik
     //dipakai alat pemeriksa: kamera bebas & waktu beku
     override: { p: number[]; l: number[]; fov?: number; g?: [number, number, number] } | null = null
     frozen: number | null = null
@@ -61,6 +69,7 @@ export class Director {
         private progress: () => number,
     ) {
         this.gl = new WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' })
+        kuatkan(this.gl.getContext())
         this.gl.outputColorSpace = SRGBColorSpace
         this.gl.toneMapping = NoToneMapping
         this.gl.shadowMap.enabled = true
@@ -219,6 +228,7 @@ export class Director {
     //letak tulisan atau bentuk layar berubah: semua jalur kamera dihitung ulang
     susunJalur() {
         for (const c of this.cuts) c.set.jalur(this.size.w / this.size.h)
+        this.lewat = 3 //bingkai berikutnya pasti digambar
     }
 
     //resolusi adegan dari jatah pikselnya
@@ -249,6 +259,10 @@ export class Director {
         const loop = (ms: number) => {
             this.raf = requestAnimationFrame(loop)
             this.before?.(ms)
+            if (this.jeda) {
+                this.last = ms
+                return
+            }
             const jeda = (ms - this.last) / 1000 || 0.016
             this.last = ms
             this.frame(Math.min(0.1, jeda))
@@ -263,14 +277,26 @@ export class Director {
 
     jump() {
         this.shown = this.progress()
+        this.laju = 0
         this.mouse.x = this.mouse.y = 0
         this.post.gelap = [...this.gelap]
     }
 
     frame(dt: number) {
-        const goal = this.progress()
-        this.shown += (goal - this.shown) * (this.still ? 1 : 1 - Math.exp(-dt * 9))
+        const goal = this.progress(), w = this.still ? 0 : this.pegas()
+        if (w) {
+            //pegas yang tidak memantul: berangkat pelan, sampai pelan, dan tidak pernah lewat dari tujuannya
+            const d = this.shown - goal, maks = w * Math.abs(d), e = Math.exp(-w * dt)
+            const v = Math.min(maks, Math.max(-maks, this.laju)), y = v + w * d
+            this.shown = goal + (d + y * dt) * e
+            this.laju = (v - y * w * dt) * e
+        } else {
+            const beda = (goal - this.shown) * (this.still ? 1 : 1 - Math.exp(-dt * 9))
+            this.shown += beda
+            this.laju = dt ? beda / dt : 0
+        }
         if (Math.abs(goal - this.shown) < 1e-5) this.shown = goal
+        this.jauh = Math.abs(goal - this.shown)
         if (this.ketajaman.gerakkan(Math.abs(goal - this.shown) > 2e-4, dt)) this.dalam()
         const p = this.shown
         const cut = this.cutAt(p)
@@ -280,7 +306,12 @@ export class Director {
         this.time = this.frozen ?? this.time + (this.still ? 0 : dt)
         this.t = cut.t0 + (cut.t1 - cut.t0) * Math.min(1, Math.max(0, (p - cut.a) / (cut.b - cut.a)))
         this.waiting = !cut.set.warm
-        if (!this.waiting) this.draw(cut.set, this.t, dt)
+        this.lewat = this.jauh === 0 && this.hemat() ? (this.lewat + 1) % 4 : 0
+        this.terlewat = this.waiting ? 0 : this.terlewat + dt
+        if (!this.waiting && !this.lewat) {
+            this.draw(cut.set, this.t, this.terlewat)
+            this.terlewat = 0
+        }
         this.after?.(this)
     }
 

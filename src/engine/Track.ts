@@ -1,13 +1,14 @@
 import { Vector3 } from 'three'
 
 //jalur kamera: titik kunci di waktu t (0..1), diperhalus dengan kurva hermite
-//p posisi, l titik pandang, fov lensa, roll kemiringan
+//p posisi, l titik pandang, fov lensa, roll kemiringan, diam = kamera berhenti dulu di sini
 export type Key = {
     t: number
     p: [number, number, number]
     l: [number, number, number]
     fov?: number
     roll?: number
+    diam?: boolean
 }
 
 export type Pose = { pos: Vector3; look: Vector3; fov: number; roll: number }
@@ -33,7 +34,7 @@ export class Track {
         })
         //kemiringan di tiap titik = rata-rata berbobot dua ruas di sebelahnya
         for (let i = 0; i < n; i++)
-            for (let c = 0; c < N; c++) {
+            for (let c = 0; c < N && !keys[i].diam; c++) {
                 const at = (j: number) => this.v[j * N + c]
                 if (i === 0 || i === n - 1) {
                     const a = i === 0 ? 0 : n - 2

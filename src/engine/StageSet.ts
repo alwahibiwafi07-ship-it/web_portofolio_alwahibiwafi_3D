@@ -24,6 +24,7 @@ export type Look = {
     bloom: number
     bloomFrom: number //mulai bersinar di kecerahan ini
     vignette: number
+    netral: number //0..1 di HP, tepat di depan gambar aplikasi: tanpa pewarnaan film, jadi warnanya persis gambar asli
     grain: number
     rays: number
     ao: number
@@ -41,6 +42,7 @@ export const createLook = (o: Partial<Look> = {}): Look => ({
     bloom: 0.5,
     bloomFrom: 1,
     vignette: 0.35,
+    netral: 0,
     grain: 0.009,
     rays: 0,
     ao: 1.6,

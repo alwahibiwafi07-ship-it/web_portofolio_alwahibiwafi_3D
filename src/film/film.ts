@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { reducedMotion } from '../engine/gerak'
 import type { Dunia } from './dunia'
-import { journey, progressOf, type JourneyState, type SegmentId } from './journey'
+import { journey, progressOf, segmentAt, type JourneyState, type SegmentId } from './journey'
+import { diKamar, diLorong, langkahDi } from './langkah'
 import { Scroll } from './scroll'
 import { zona, zonaKini } from './zona'
 
@@ -17,9 +18,12 @@ export type FilmState = {
     percent: number
     cover: boolean //layar ditutup sebentar (loncat jauh, atau adegan berikutnya belum siap)
     failed: boolean //perangkat tidak bisa menampilkan 3d
+    //HP tegak: kamera hampir sampai di tempat berhentinya (tulisan boleh masuk), lalu benar-benar diam (gambar aslinya boleh tampil)
+    near: boolean
+    still: boolean
 }
 
-let state: FilmState = { ready: false, open: false, percent: 0, cover: false, failed: false }
+let state: FilmState = { ready: false, open: false, percent: 0, cover: false, failed: false, near: false, still: false }
 const pendengar = new Set<() => void>()
 const ubah = (o: Partial<FilmState>) => {
     if (Object.entries(o).every(([k, v]) => state[k as keyof FilmState] === v)) return
@@ -54,6 +58,16 @@ function gelapUntuk(j: JourneyState): number[] {
 }
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms))
+//sisa jarak kamera (dalam progres halaman) saat dianggap diam
+const DIAM = 3e-4
+//HP tegak: tulisan baru boleh masuk kalau kameranya sudah hampir sampai.
+//di depan bingkai dinding dan meja, kameranya sudah hampir diam jauh sebelum itu
+function sampai(s: JourneyState, { jauh, shown }: Dunia['director']) {
+    if (langkahDi(s)) return jauh < 1.4e-3
+    if (diKamar(s)) return jauh < (s.segment === 'contact' ? 0.02 : 6.5e-3)
+    if (diLorong(s)) return jauh < 0.012
+    return segmentAt(shown).segment === s.segment //bagian yang mengikuti gulir: cukup adegannya sudah berganti
+}
 
 class Film {
     private dunia: Dunia | null = null
@@ -92,7 +106,8 @@ class Film {
             }
             d.after = () => {
                 //adegan berikutnya belum selesai dimuat → layar ditutup dulu
-                ubah({ cover: this.loncat || d.waiting })
+                const cover = this.loncat || d.waiting
+                ubah({ cover, near: !cover && sampai(journey.get(), d), still: !cover && d.jauh < DIAM })
                 dunia.label()
             }
             await dunia.siapkan(
@@ -108,7 +123,7 @@ class Film {
     //perangkat tidak bisa menampilkan 3d: tulisannya tetap bisa dibaca sambil digulir
     private gagal() {
         if (state.failed) return
-        ubah({ failed: true, ready: true, cover: false })
+        ubah({ failed: true, ready: true, cover: false, near: true, still: true })
         const jalan = (ms: number) => {
             this.scroll?.raf(ms)
             requestAnimationFrame(jalan)
@@ -142,6 +157,12 @@ class Film {
 
     lock(ya: boolean) {
         this.scroll?.lock(ya)
+    }
+
+    //gambar dibuka penuh: dunianya tertutup, jadi berhenti digambar supaya HP tidak panas
+    jeda(ya: boolean) {
+        this.lock(ya)
+        if (this.dunia) this.dunia.director.jeda = ya
     }
 
     //letak tulisan berubah: kamera membidik ulang ke ruang yang kosong

@@ -2,9 +2,9 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, DirectionalLight, Insta
 import type { Loader } from '../../engine/assets'
 import { findMesh, rng } from '../../engine/geom'
 import { quality } from '../../engine/quality'
-import { bidik, type Bidang } from '../../engine/lens'
+import { bidik, hadapi, type Bidang } from '../../engine/lens'
 import { createLook, StageSet, type Frame } from '../../engine/StageSet'
-import { Track } from '../../engine/Track'
+import { Track, type Key } from '../../engine/Track'
 import { createBirds } from '../../fx/Birds'
 import { aimEnv, EnvMix } from '../../fx/EnvMix'
 import { createGroves, type FlatTree } from '../../fx/Groves'
@@ -14,10 +14,11 @@ import { createMountainMaterial } from '../../fx/Mountain'
 import { LEAF, scatter, worldly, type Spot } from '../../fx/Props'
 import { Sky } from '../../fx/Sky'
 import { GLSL_COMMON, shared, type Mood } from '../../fx/uniforms'
-import { WORLD_PHASES } from '../../film/journey'
+import { journey, WORLD_PHASES } from '../../film/journey'
+import { antara, LANGKAH, langkahDi, letak, tegak, ukuranLayar, type Langkah } from '../../film/langkah'
 import { naik, SAMPAI, TENGAH, zona } from '../../film/zona'
 import { bedPoint, BEDS, createYard, LAMPS, landY, YARD } from './pave'
-import { createTotems, PHONE } from './totem'
+import { createTotems, layarPonsel, PHONE } from './totem'
 import { createTower } from './tower'
 import { createTown } from './town'
 
@@ -46,9 +47,18 @@ const pasangan = (i: number): Bidang => {
     return { x: (a.x + b.x) / 2, y: 0.36 + PHONE.h / 2, z: (a.z + b.z) / 2, w: Math.hypot(b.x - a.x, b.z - a.z) + PHONE.w + 0.24, h: PHONE.h + 0.3, hadap: (a.r + b.r) / 2 }
 }
 
+//HP tegak: hanya satu ponsel yang didatangi, dan selama tulisan dibaca kamera melihat menaranya
+const LATAR = {
+    1: { p: [-9, 1.8, 40], l: [0, 13.6, 0], fov: 44 },
+    2: { p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
+} satisfies Record<1 | 2, Omit<Key, 't'>>
+const dekatPonsel = (k: Langkah) => (k.gambar ? 1 : 0)
+
 //dunia Routinely: Jam Gadang di Bukittinggi, dari subuh sampai matahari terbit
 export class Plaza extends StageSet {
     track!: Track
+    private hp = false //layar tegak
+    private isi = 1 //gambar di ponsel tengah
 
     constructor() {
         super()
@@ -58,6 +68,16 @@ export class Plaza extends StageSet {
     //saat bagian info, kamera berhenti di depan ponsel raksasa: dua ponsel dulu, lalu bergeser ke dua berikutnya
     override jalur(aspect: number) {
         const a = pasangan(0), b = pasangan(1), arah = { turun: 0.04 }
+        const { lebar, tinggi } = ukuranLayar()
+        this.hp = tegak()
+        const baca: Key[] = this.hp
+            ? LANGKAH.worldRoutinely.map((k) => ({ t: k.t, diam: true, ...(k.gambar ? hadapi(layarPonsel(PONSEL[1]), letak(k.gambar), lebar, tinggi, 44) : LATAR[k.tulis!]) }))
+            : [
+                  { t: SAMPAI, ...bidik(a, zona.routinely1, 44, aspect, arah) },
+                  { t: TENGAH - 0.015, ...bidik(a, zona.routinely1, 44, aspect, { ...arah, dekat: 1.03 }) },
+                  { t: TENGAH + 0.035, ...bidik(b, zona.routinely2, 44, aspect, arah) },
+                  { t: I.end - 0.01, ...bidik(b, zona.routinely2, 44, aspect, { ...arah, dekat: 1.03 }) },
+              ]
         this.track = new Track([
             { t: 0, p: [44, 30, 90], l: [2, 17, 0], fov: 33 },
             { t: B.start, p: [31, 3.4, 53.7], l: [0, 12.8, 0], fov: 37 },
@@ -66,10 +86,7 @@ export class Plaza extends StageSet {
             { t: bt(0.6), p: [-9, 9, 33], l: [0, 14.4, 0], fov: 46 },
             { t: bt(0.8), p: [8.2, 21.4, 13.6], l: [0.9, 20.4, 0], fov: 41 },
             { t: bt(1), p: [-24, 11, 38], l: [1, 16.6, 0], fov: 44 },
-            { t: SAMPAI, ...bidik(a, zona.routinely1, 44, aspect, arah) },
-            { t: TENGAH - 0.015, ...bidik(a, zona.routinely1, 44, aspect, { ...arah, dekat: 1.03 }) },
-            { t: TENGAH + 0.035, ...bidik(b, zona.routinely2, 44, aspect, arah) },
-            { t: I.end - 0.01, ...bidik(b, zona.routinely2, 44, aspect, { ...arah, dekat: 1.03 }) },
+            ...baca,
             { t: 0.938, p: [-3, 2.6, 34], l: [1, 5, 2], fov: 42 },
             { t: 0.974, p: [5.7, 1.65, 9.9], l: [0, 1.75, 0], fov: 46 },
             { t: 1, p: [0.9, 1.6, 1.56], l: [-3.6, 1.6, -6.2], fov: 50 },
@@ -216,7 +233,7 @@ export class Plaza extends StageSet {
         L.highlights.setRGB(1, lerp(0.97, 0.985, k), lerp(0.94, 0.95, k))
 
         this.tower.set(v, k, jam(v, k))
-        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), terang, turun)
+        this.totems.set(smooth(0.05, 0.98, v), smooth(3.1, 3.95, v), terang, turun, this.hp ? this.isi : null)
     }
 
     get anchors() {
@@ -226,19 +243,35 @@ export class Plaza extends StageSet {
     //selama dibangun: menara di kanan & tulisan di kiri. layar tegak: menara di atas, tulisan di bawah
     override bingkai(t: number, aspect: number): [number, number, number] {
         const k = smooth(0.03, 0.13, t) * (1 - smooth(I.start, I.start + 0.07, t))
-        if (aspect < 1) return [0, naik('routinely0') * k, 1 - 0.12 * k]
+        if (this.hp) return [0, naik('routinely0') * k + antara('worldRoutinely', t, (l) => (l.tulis ? naik(`routinely${l.tulis}`) : 0)), 1 - 0.12 * k]
         const sempit = Math.max(0, 1.75 / aspect - 1)
         return [0.14 * k, 0, 1 + (0.06 + sempit * 0.5) * k]
+    }
+
+    override calm(t: number) {
+        return this.hp ? 1 - antara('worldRoutinely', t, dekatPonsel) : 1
+    }
+
+    //isi ponsel mengikuti langkah yang dituju, digantinya selama kamera melihat menara
+    private isiHp(t: number) {
+        const k = langkahDi(journey.get())
+        if (!k) this.isi = t < I.start ? 1 : this.isi
+        else if (k.gambar) this.isi = k.id === 'ai' ? 1 : 2
+        else if (k.tulis === 1 && Math.abs(t - k.t) < 0.008) this.isi = 2
     }
 
     update(f: Frame) {
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         const k = smooth(4.12, 5, v)
         //hanya ponsel yang sedang dilihat yang menyala penuh. saat kamera pindah, ponsel pertama turun supaya tidak lewat di belakang tulisan
-        const dekat = smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t)), pindah = smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
+        const { hp } = this
+        const dekat = hp ? antara('worldRoutinely', f.t, dekatPonsel) : smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
+        const pindah = hp ? 0 : smooth(TENGAH - 0.012, TENGAH + 0.02, f.t)
+        if (hp) this.isiHp(f.t)
         this.set(v, k, [1 - pindah, 1, pindah].map((n) => lerp(0.4, n, dekat)), pindah)
         this.look.bloomFrom = lerp(1, 8, dekat)
-        this.look.vignette = lerp(0.3, 0.1, dekat)
+        this.look.vignette = lerp(0.3, hp ? 0 : 0.1, dekat)
+        this.look.netral = hp ? dekat : 0
         this.yard.rumput.update(f.camera)
         //turun dari awan di awal, masuk ke lorong gelap di akhir
         const turun = 1 - smooth(0, 0.045, f.t), gelap = smooth(0.978, 0.998, f.t)

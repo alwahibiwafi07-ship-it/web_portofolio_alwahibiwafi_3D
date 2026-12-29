@@ -7,6 +7,9 @@ import { LAYERS, WORLDS, type LayerId, type SegmentId, type WorldId } from '../f
 //satu lapisan aplikasi: teknologi/isi utama + keterangan tambahan
 export type LayerInfo = { text: string; detail: string | null }
 
+//tampilan asli aplikasi: berkasnya di public/dunia/layar, ukurannya dalam px aplikasi
+export type AppImage = { file: string; label: string; alt: string; width: number; height: number }
+
 export type Project = {
     title: string
     description: string
@@ -19,6 +22,9 @@ export type Project = {
     tech: string[]
     links: { demo: string | null; github: string | null }
     live: boolean
+    note: string | null //keterangan kecil di bawah gambarnya
+    images: AppImage[]
+    shots: Record<string, { file: string; label: string }> //bidikan di HP, satu gambar per layar (film/langkah.ts)
     layers: Record<LayerId, LayerInfo>
 }
 
@@ -46,7 +52,7 @@ export type Education = {
     short: string | null
 }
 
-export type Certificate = { title: string; issuer: string; file: string }
+export type Certificate = { title: string; issuer: string; file: string; width: number; height: number }
 
 export type PhotoCredit = { file: string; source: string; url: string; author: string; license: string }
 export type Place = { name: string; area: string; photo: PhotoCredit }
@@ -66,6 +72,7 @@ export type UiText = {
     origin: { timeline: string }
     contact: Record<'title' | 'location' | 'credits' | 'close', string>
     nav: Record<'label' | 'progress' | 'home' | 'open' | 'close' | 'projects' | 'skip', string> & { stops: Record<StopId, string> }
+    viewer: Record<'enlarge' | 'image' | 'close' | 'prev' | 'next' | 'hint', string>
     newTab: string
 }
 

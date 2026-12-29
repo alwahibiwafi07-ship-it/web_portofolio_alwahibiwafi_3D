@@ -1,7 +1,7 @@
 import { Color, DirectionalLight, PMREMGenerator, Vector3, type BufferGeometry, type Mesh, type WebGLRenderer } from 'three'
 import type { Loader } from '../../engine/assets'
 import { findMesh, rng } from '../../engine/geom'
-import { bidik, lebarPandang } from '../../engine/lens'
+import { bidik, hadapi, lebarPandang } from '../../engine/lens'
 import { quality } from '../../engine/quality'
 import { createLook, StageSet, type Frame } from '../../engine/StageSet'
 import { Track, type Key, type Pose } from '../../engine/Track'
@@ -13,9 +13,10 @@ import { Tufts } from '../../fx/Plants'
 import { Sky } from '../../fx/Sky'
 import { createTreeMaterial, plantTrees, type Place } from '../../fx/Trees'
 import { createLake } from '../../fx/Water'
-import { WORLD_PHASES } from '../../film/journey'
+import { journey, WORLD_PHASES } from '../../film/journey'
+import { antara, LANGKAH, langkahDi, letak, tegak as layarTegak, ukuranLayar, type Langkah } from '../../film/langkah'
 import { naik, SAMPAI, TENGAH, zona } from '../../film/zona'
-import { createCinema } from './cinema'
+import { createCinema, GAMBAR } from './cinema'
 import { createGround } from './ground'
 import { createHouse } from './house'
 
@@ -32,10 +33,19 @@ const { build: B, info: I } = WORLD_PHASES
 const bt = (k: number) => B.start + (B.end - B.start) * k
 const LAYAR = { x: -15.6, y: 5.72, z: 6.4, w: 7.7, h: 4.95, hadap: -0.2 } //layar proyektor, lihat cinema.ts
 
+//HP tegak: selama tulisan dibaca, kamera melihat rumah makannya dari depan
+const LATAR = {
+    1: { p: [2.2, 3.8, 23], l: [0.6, 7, 3], fov: 42 },
+    2: { p: [0, 3, 46], l: [0, 7, 0], fov: 36 },
+} satisfies Record<1 | 2, Omit<Key, 't'>>
+const SLIDE: Record<string, number> = { menu: 0, pesanan: 0, qris: 1, dashboard: 2 }
+const dekatLayar = (k: Langkah) => (k.gambar ? 1 : 0)
+
 //dunia Awak Punyo: tepi timur Danau Singkarak saat senja, rumah makan bagonjong dibangun di tengah sawah
 export class Valley extends StageSet {
     track!: Track
     private sisi = 1 //1 = layar mendatar, 0 = tegak
+    private slide = 0
 
     constructor() {
         super()
@@ -44,16 +54,21 @@ export class Valley extends StageSet {
 
     //saat bagian info, kamera berhenti tepat di depan layar proyektor dan layarnya mengisi ruang di samping tulisan
     override jalur(aspect: number) {
-        //di HP kamera lebih tinggi, supaya meja proyektor terlihat di bawah layarnya dan tidak menghalangi
-        const tegak = aspect < 1, arah = tegak ? { turun: -0.13 } : { turun: 0.09, geser: -0.05 }
+        const tegak = layarTegak(), arah = { turun: 0.09, geser: -0.05 }
         this.sisi = tegak ? 0 : 1
-        const akhir = [
-            { t: SAMPAI, ...bidik(LAYAR, zona.awak1, 41, aspect, arah) },
-            { t: TENGAH - 0.015, ...bidik(LAYAR, zona.awak1, 41, aspect, { ...arah, dekat: 1.03 }) },
-            { t: TENGAH + 0.03, ...bidik(LAYAR, zona.awak2, 41, aspect, arah) },
-            { t: I.end - 0.01, ...bidik(LAYAR, zona.awak2, 41, aspect, { ...arah, dekat: 1.03 }) },
+        const { lebar, tinggi } = ukuranLayar()
+        const akhir: Key[] = [
+            ...(tegak
+                ? //HP: berhenti tepat di depan bagian layarnya, satu bagian satu langkah
+                  LANGKAH.worldAwak.map((k): Key => ({ t: k.t, diam: true, ...(k.gambar ? hadapi(GAMBAR, letak(k.gambar), lebar, tinggi, 41) : LATAR[k.tulis!]) }))
+                : [
+                      { t: SAMPAI, ...bidik(LAYAR, zona.awak1, 41, aspect, arah) },
+                      { t: TENGAH - 0.015, ...bidik(LAYAR, zona.awak1, 41, aspect, { ...arah, dekat: 1.03 }) },
+                      { t: TENGAH + 0.03, ...bidik(LAYAR, zona.awak2, 41, aspect, arah) },
+                      { t: I.end - 0.01, ...bidik(LAYAR, zona.awak2, 41, aspect, { ...arah, dekat: 1.03 }) },
+                  ]),
             { t: 1, p: [-17, 52, 42], l: [-14, 62, -60], fov: 46 },
-        ] satisfies Key[]
+        ]
         const awal: Key[] = tegak
             ? [
                   { t: 0, p: [-15.5, 5.6, 95], l: [0, 8.6, 0], fov: 32 },
@@ -169,7 +184,7 @@ export class Valley extends StageSet {
     }
 
     override calm(t: number) {
-        return smooth(0, 0.05, t)
+        return smooth(0, 0.05, t) * (this.sisi ? 1 : 1 - antara('worldAwak', t, dekatLayar))
     }
 
     //selama dibangun: rumah makan di kanan & tulisan di kiri. layar tegak: rumah di atas, tulisan di bawah
@@ -177,7 +192,7 @@ export class Valley extends StageSet {
         const k = smooth(0.02, 0.13, t) * (1 - smooth(I.start, I.start + 0.07, t))
         //sejauh apa gambar perlu dijauhkan supaya seluruh rumah (±25 m) muat
         const lebar = 2 * Math.hypot(pose.pos.x, pose.pos.z - 4) * lebarPandang(pose.fov, aspect)
-        if (!this.sisi) return [0, naik('awak0') * k, 1 + (Math.max(0.9, 25 / lebar) - 1) * k]
+        if (!this.sisi) return [0, naik('awak0') * k + antara('worldAwak', t, (l) => (l.tulis ? naik(`awak${l.tulis}`) : 0)), 1 + (Math.max(0.9, 25 / lebar) - 1) * k]
         return [0.165 * k, 0, 1 + (Math.max(1.1, 25 / 0.66 / lebar) - 1) * k]
     }
 
@@ -195,19 +210,30 @@ export class Valley extends StageSet {
         this.scene.environmentIntensity = lerp(0.8, 0.58, k)
     }
 
+    //gambar di layar mengikuti langkah yang dituju. selama tulisan dibaca layarnya tidak terlihat: saat itulah gambarnya diganti
+    private slideHp(t: number) {
+        const k = langkahDi(journey.get())
+        if (!k) this.slide = t < I.start ? 0 : this.slide
+        else if (k.gambar) this.slide = SLIDE[k.id]
+        else if (k.tulis === 1 && Math.abs(t - k.t) < 0.005) this.slide = 1
+        return this.slide
+    }
+
     update(f: Frame) {
         for (const p of this.plants) p.update(f.camera)
         const v = clamp((f.t - B.start) / (B.end - B.start)) * 5
         this.house.set(v)
         //layar: rancangan digambar bersama lapisan UI, menjadi aplikasi sungguhan saat lapisan frontend dipasang
         //proyektor diredupkan selama layarnya lewat di belakang tulisan, lalu menyala begitu kamera sampai di depannya
-        const dekat = smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
+        const hp = !this.sisi
+        const dekat = hp ? antara('worldAwak', f.t, dekatLayar) : smooth(SAMPAI - 0.045, SAMPAI, f.t) * (1 - smooth(I.end, I.end + 0.025, f.t))
         const nyala = lerp(lerp(0.42, 0.06, smooth(4.2, 4.8, v) * (1 - smooth(I.end, I.end + 0.025, f.t))), 1, dekat)
         //selama dibaca, layarnya tidak berpendar dan sudut gambarnya tidak digelapkan
         this.look.bloomFrom = lerp(1, 8, dekat)
-        this.look.vignette = lerp(0.38, 0.1, dekat)
-        const gambar = Math.min(3, Math.floor(clamp((f.t - I.start - 0.09) / (I.end - I.start - 0.09)) * 4))
-        this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), gambar, nyala, f.still ? Infinity : f.dt)
+        this.look.vignette = lerp(0.38, hp ? 0 : 0.1, dekat)
+        this.look.netral = hp ? dekat : 0
+        const gambar = hp ? this.slideHp(f.t) : Math.min(3, Math.floor(clamp((f.t - I.start - 0.09) / (I.end - I.start - 0.09)) * 4))
+        this.cinema.set(smooth(0, 0.95, v), smooth(3.1, 3.85, v), gambar, nyala, f.still ? Infinity : f.dt, this.look.netral)
         this.look.fade = smooth(0.925, 0.995, f.t)
         //senja turun sedikit demi sedikit sejak lampu menyala, terang lagi saat kamera naik ke awan
         this.petang((0.3 * smooth(4, 5, v) + 0.7 * smooth(I.start, I.start + 0.1, f.t)) * (1 - smooth(0.88, 0.96, f.t)))

@@ -182,7 +182,7 @@ ${BAGIAN}
 uniform sampler2D tIn; uniform sampler2D tPendar; uniform sampler2D tRays; uniform sampler2D tUdara; uniform float uUdara;
 uniform vec2 uKanvas; uniform vec2 uDalam; uniform float uTajam;
 uniform float uPendar; uniform float uRays; uniform float uExposure; uniform float uContrast; uniform float uSaturation;
-uniform vec3 uShadows; uniform vec3 uHighlights; uniform float uVignette; uniform float uGrain;
+uniform vec3 uShadows; uniform vec3 uHighlights; uniform float uVignette; uniform float uGrain; uniform float uNetral;
 uniform float uFade; uniform vec3 uFadeColor; uniform float uSeed; uniform float uGelap[5];
 varying vec2 vUv;
 
@@ -222,12 +222,11 @@ vec3 jernih(vec2 uv) {
 }
 
 //kurva aces (hill): kontras & gulungan cahaya khas film
+vec3 lengkung(vec3 c) { return (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); }
 vec3 aces(vec3 c) {
     const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777);
     const mat3 B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
-    c = A * c;
-    c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081);
-    return clamp(B * c, 0., 1.);
+    return clamp(B * lengkung(A * c), 0., 1.);
 }
 float acak(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * .1031);
@@ -240,6 +239,7 @@ void main() {
     if (uRays > .001) c += texture2D(tRays, uv).rgb * uRays;
     if (uUdara > .5) c += texture2D(tUdara, uv).rgb;
     c *= uExposure;
+    vec3 polos = c;
     //campuran dua kurva: per warna (kaya) + per terang (menjaga jingga tetap jingga, tidak menguning)
     float l0 = max(dot(c, ${LUM}), 1e-4);
     vec3 jaga = c * (aces(vec3(l0)).g / l0);
@@ -252,6 +252,8 @@ void main() {
     g = (g - .5) * uContrast + .5;
     g += uShadows * (1. - l) * (1. - l);
     g *= mix(vec3(1.), uHighlights, smoothstep(.2, 1., l));
+    //di depan gambar aplikasi di HP: hanya lengkungnya yang dipakai, itu bisa dibalik tepat oleh asli() di uniforms.ts
+    g = mix(g, pow(clamp(lengkung(polos), 0., 1.), vec3(1. / 2.2)), uNetral);
     //gelap lembut di belakang tulisan. dikalikan (bukan ditimpa), jadi warna langit tidak menjadi keruh
     vec3 ge = smoothstep(vec3(0.), vec3(1.), vec3(uGelap[3] - uv.x, uv.x - uGelap[3], uGelap[3] - uv.y) / uGelap[4]);
     float gl = min(dot(pow(ge, vec3(.8)), vec3(uGelap[0], uGelap[1], uGelap[2])), 1.);
@@ -304,7 +306,7 @@ export class Post {
             tIn: u(null), tPendar: u(this.pendar.texture), tRays: u(this.rays?.out.texture ?? null), tUdara: u(this.udara.texture), uUdara: u(0),
             uKanvas: u(new Vector2(1, 1)), uDalam: u(new Vector2(1, 1)), uTajam: u(quality.tajam),
             uPendar: u(0), uRays: u(0), uExposure: u(1), uContrast: u(1), uSaturation: u(1),
-            uShadows: u(new Color(0, 0, 0)), uHighlights: u(new Color(1, 1, 1)), uVignette: u(0), uGrain: u(0),
+            uShadows: u(new Color(0, 0, 0)), uHighlights: u(new Color(1, 1, 1)), uVignette: u(0), uGrain: u(0), uNetral: u(0),
             uFade: u(0), uFadeColor: u(new Color(0, 0, 0)), uSeed: u(0), uGelap: u(this.gelap),
         })
     }
@@ -383,6 +385,7 @@ export class Post {
         u.uHighlights.value.copy(look.highlights)
         u.uVignette.value = look.vignette
         u.uGrain.value = look.grain
+        u.uNetral.value = look.netral
         u.uFade.value = look.fade
         u.uFadeColor.value.copy(look.fadeColor)
         u.uSeed.value = (this.frame % 97) * 7.31
