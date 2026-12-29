@@ -12,7 +12,7 @@ export async function createGround(l: Loader, mirror: Mirror, ripple: Texture) {
     const warna = (n: string) => l.tex(`tex/${n}-c.avif`)
     const relief = (n: string) => l.tex(`tex/${n}-n.avif`, { srgb: false })
     const [peta, rC, rN, lC, tC, tN, bC, bN, dC, dN] = await Promise.all([
-        l.tex('lembah-peta.webp', { srgb: false, repeat: false, mip: false }),
+        l.tex('lembah-peta.webp', { srgb: false, repeat: false, mip: false, utuh: true }),
         warna('rumput'),
         relief('rumput'),
         warna('lumpur'),

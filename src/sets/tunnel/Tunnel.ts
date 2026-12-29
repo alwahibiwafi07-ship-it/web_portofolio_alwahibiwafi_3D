@@ -131,7 +131,7 @@ export class Tunnel extends StageSet {
             l.tex('tex/tebing-n.avif', { srgb: false }),
             l.tex('tex/ubin-c.avif'),
             l.tex('tex/ubin-n.avif', { srgb: false }),
-            l.tex('tex/riak.webp', { srgb: false }),
+            l.tex('tex/riak.webp', { srgb: false, utuh: true }),
         ])
         await Promise.all([document.fonts?.load('40px Anton'), document.fonts?.load('500 40px "Inter Variable"')]).catch(() => {})
         const s = this.scene

@@ -111,8 +111,8 @@ export class Valley extends StageSet {
         const [langit, cahaya, riak, kabut, gunung, lembah, pohon, kulit] = await Promise.all([
             l.tex('langit-senja.avif', { mip: false }),
             l.env('cahaya-senja.hdr'),
-            l.tex('tex/riak.webp', { srgb: false }),
-            l.tex('tex/kabut.webp', { srgb: false, repeat: false }),
+            l.tex('tex/riak.webp', { srgb: false, utuh: true }),
+            l.tex('tex/kabut.webp', { srgb: false, repeat: false, utuh: true }),
             l.glb('gunung-danau.glb', true),
             l.glb('lembah.glb'),
             l.glb('pohon.glb', true),
